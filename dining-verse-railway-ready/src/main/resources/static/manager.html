@@ -259,7 +259,7 @@
 
 <dialog class="management-dialog" id="menuDialog">
     <form method="dialog" id="menuForm">
-        <div class="dialog-heading"><div><p class="eyebrow">MENU ITEM</p><h3 id="menuDialogTitle">Add Menu Item</h3></div><button class="icon-button" value="cancel" type="submit">×</button></div>
+        <div class="dialog-heading"><div><p class="eyebrow">MENU ITEM</p><h3 id="menuDialogTitle">Add Menu Item</h3></div><button class="icon-button" value="cancel" type="submit" formnovalidate aria-label="Close dialog">×</button></div>
         <input type="hidden" id="menuItemId">
         <div class="form-grid">
             <label>Item Name<input type="text" id="menuItemName" maxlength="120" required></label>
@@ -272,13 +272,13 @@
         </div>
         <div class="image-preview-wrap"><img id="menuImagePreview" src="/menu-images/menu-placeholder.svg" alt="Menu item preview"></div>
         <p class="form-message" id="menuFormMessage"></p>
-        <div class="dialog-actions"><button class="secondary-button" value="cancel" type="submit">Cancel</button><button class="primary-button" id="saveMenuButton" type="button">Save Menu Item</button></div>
+        <div class="dialog-actions"><button class="secondary-button" value="cancel" type="submit" formnovalidate>Cancel</button><button class="primary-button" id="saveMenuButton" type="button">Save Menu Item</button></div>
     </form>
 </dialog>
 
 <dialog class="management-dialog small-dialog" id="tableDialog">
     <form method="dialog" id="tableForm">
-        <div class="dialog-heading"><div><p class="eyebrow">RESTAURANT TABLE</p><h3 id="tableDialogTitle">Add Table</h3></div><button class="icon-button" value="cancel" type="submit">×</button></div>
+        <div class="dialog-heading"><div><p class="eyebrow">RESTAURANT TABLE</p><h3 id="tableDialogTitle">Add Table</h3></div><button class="icon-button" value="cancel" type="submit" formnovalidate aria-label="Close dialog">×</button></div>
         <input type="hidden" id="tableId">
         <div class="form-grid single-column">
             <label>Table Number<input type="text" id="tableNumber" maxlength="40" placeholder="T-13" required></label>
@@ -286,7 +286,7 @@
             <label>Status<select id="tableActive"><option value="true">Active</option><option value="false">Disabled</option></select></label>
         </div>
         <p class="form-message" id="tableFormMessage"></p>
-        <div class="dialog-actions"><button class="secondary-button" value="cancel" type="submit">Cancel</button><button class="primary-button" id="saveTableButton" type="button">Save Table</button></div>
+        <div class="dialog-actions"><button class="secondary-button" value="cancel" type="submit" formnovalidate>Cancel</button><button class="primary-button" id="saveTableButton" type="button">Save Table</button></div>
     </form>
 </dialog>
 

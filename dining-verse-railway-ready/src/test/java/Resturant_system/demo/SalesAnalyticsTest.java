@@ -39,14 +39,14 @@ class SalesAnalyticsTest {
                 )
         );
 
-        assertEquals(0, result.totalSales().compareTo(new BigDecimal("15750")));
-        assertEquals(1L, result.paidBillCount());
-        assertEquals(0, result.hourlySales().get(12).sales().compareTo(new BigDecimal("15750")));
+        assertEquals(0, result.getTotalSales().compareTo(new BigDecimal("15750")));
+        assertEquals(1L, result.getPaidBillCount());
+        assertEquals(0, result.getHourlySales().get(12).sales().compareTo(new BigDecimal("15750")));
 
-        BigDecimal categoryTotal = result.categorySales().stream()
+        BigDecimal categoryTotal = result.getCategorySales().stream()
                 .map(point -> point.sales())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        assertEquals(0, categoryTotal.compareTo(result.totalSales()));
+        assertEquals(0, categoryTotal.compareTo(new BigDecimal("15000")));
     }
 }

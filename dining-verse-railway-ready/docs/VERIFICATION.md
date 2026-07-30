@@ -28,3 +28,16 @@ cd "D:\Restaurant management and monitoring system\demo"
 ## First-run database change
 
 Back up PostgreSQL first. With `spring.jpa.hibernate.ddl-auto=update`, Hibernate adds the `active` column to `restaurant_tables`. Existing rows with null `active` are treated as active until they are edited.
+
+## Railway preparation and modal fixes — 2026-07-30
+
+1. The Menu Item and Restaurant Table dialog Close/Cancel buttons now use `formnovalidate`, so an empty required field no longer prevents the dialog from closing.
+2. `SalesAnalyticsTest` now calls the bean getters on `DailySalesDashboardResponse` (`getTotalSales`, `getPaidBillCount`, `getHourlySales`, and `getCategorySales`).
+3. The category-total assertion now correctly checks the pre-tax menu subtotal of `15000`, while the paid sales total remains `15750` including the 5% tax.
+4. The corrected `SalesAnalyticsTest` compiled and passed against Java 21 with minimal framework test stubs.
+5. All frontend JavaScript files passed `node --check`.
+6. Manager, waiter, cashier, kitchen, and login HTML files passed duplicate-ID checks.
+7. `railway.toml` passed TOML parsing and explicitly configures Railpack, Maven build, JAR startup, and the `/` health check.
+8. `RAILWAY_DEPLOYMENT.md` explains PostgreSQL variables and the `/app/uploads` Railway Volume mount required for persistent menu images.
+
+A complete Maven dependency build could not be repeated inside this isolated environment because the Maven wrapper distribution download was blocked. Railway previously downloaded the dependencies successfully, and the source-level failure shown in the Railway log has been corrected.

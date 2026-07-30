@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Dessert placeholder</title><desc id="desc">Stylized dessert slice.</desc>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#251d15"/><stop offset="1" stop-color="#0d0f08"/></linearGradient></defs>
+  <rect width="800" height="520" fill="url(#g)"/>
+  <path d="M250 350 390 125l180 225Z" fill="#e5ba55" opacity=".28" stroke="#e5ba55" stroke-width="12"/>
+  <path d="M317 245h185M285 298h245" stroke="#e5ba55" stroke-width="12" opacity=".8"/>
+  <circle cx="400" cy="110" r="28" fill="#e5ba55"/>
+  <text x="400" y="455" fill="#faf8f0" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700">Dessert</text>
+</svg>

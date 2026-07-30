@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Drink placeholder</title><desc id="desc">Stylized beverage glass.</desc>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#202413"/><stop offset="1" stop-color="#0d0f08"/></linearGradient></defs>
+  <rect width="800" height="520" fill="url(#g)"/>
+  <path d="M305 115h190l-25 260H330Z" fill="#e5ba55" opacity=".16" stroke="#e5ba55" stroke-width="12"/>
+  <path d="M340 235h120l-10 105h-100Z" fill="#e5ba55" opacity=".6"/>
+  <path d="M460 95 540 25" stroke="#e5ba55" stroke-width="15" stroke-linecap="round"/>
+  <text x="400" y="455" fill="#faf8f0" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700">Drink</text>
+</svg>

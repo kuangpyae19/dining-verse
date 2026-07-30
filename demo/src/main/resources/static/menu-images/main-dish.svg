@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Main dish placeholder</title><desc id="desc">Stylized plate for main dishes.</desc>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#242615"/><stop offset="1" stop-color="#0d0f08"/></linearGradient></defs>
+  <rect width="800" height="520" fill="url(#g)"/>
+  <ellipse cx="400" cy="255" rx="225" ry="145" fill="#17190e" stroke="#e5ba55" stroke-width="14"/>
+  <ellipse cx="400" cy="255" rx="150" ry="85" fill="#e5ba55" opacity=".14"/>
+  <path d="M330 235c45-55 115-55 150 0-35 55-105 65-150 0Z" fill="#e5ba55" opacity=".65"/>
+  <text x="400" y="455" fill="#faf8f0" text-anchor="middle" font-family="Arial, sans-serif" font-size="38" font-weight="700">Main Dish</text>
+</svg>

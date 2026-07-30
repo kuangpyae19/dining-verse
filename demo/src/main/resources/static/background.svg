@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+    <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2d216f"/>
+            <stop offset=".46" stop-color="#9a4f92"/>
+            <stop offset="1" stop-color="#33236c"/>
+        </linearGradient>
+        <radialGradient id="glow" cx="52%" cy="20%" r="56%">
+            <stop offset="0" stop-color="#f2a6c4" stop-opacity=".66"/>
+            <stop offset=".55" stop-color="#c06ea4" stop-opacity=".18"/>
+            <stop offset="1" stop-color="#5f397e" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="snow" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#efe8ff"/>
+            <stop offset="1" stop-color="#8f81c5"/>
+        </linearGradient>
+        <linearGradient id="mountainA" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4f316e"/>
+            <stop offset="1" stop-color="#241a55"/>
+        </linearGradient>
+        <linearGradient id="mountainB" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#68417b"/>
+            <stop offset="1" stop-color="#2c1f5f"/>
+        </linearGradient>
+        <linearGradient id="tree" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1c316f"/>
+            <stop offset="1" stop-color="#11184b"/>
+        </linearGradient>
+        <filter id="blur"><feGaussianBlur stdDeviation="11"/></filter>
+    </defs>
+
+    <rect width="1600" height="1000" fill="url(#sky)"/>
+    <rect width="1600" height="1000" fill="url(#glow)"/>
+
+    <g opacity=".42" fill="#e8b1cd" filter="url(#blur)">
+        <ellipse cx="180" cy="260" rx="85" ry="31"/>
+        <ellipse cx="270" cy="220" rx="66" ry="28"/>
+        <ellipse cx="1270" cy="200" rx="90" ry="36"/>
+        <ellipse cx="1355" cy="255" rx="64" ry="26"/>
+    </g>
+
+    <path d="M0 650 210 330 360 500 560 245 760 555 945 360 1110 510 1325 300 1600 575V1000H0Z" fill="url(#mountainA)"/>
+    <path d="m305 512 255-267 78 178-77-69-95 112-67-45Z" fill="#b38ab1" opacity=".56"/>
+    <path d="m1160 505 165-205 61 95-56-36-60 75-53-33Z" fill="#b994ba" opacity=".5"/>
+    <path d="M0 710 165 495 340 615 525 435 745 675 945 455 1180 640 1380 475 1600 650V1000H0Z" fill="url(#mountainB)" opacity=".92"/>
+
+    <path d="M0 720c175-70 303-12 435-1 203 18 289-96 470-73 194 24 310 121 695 35v319H0Z" fill="url(#snow)"/>
+    <path d="M0 835c287-104 480-8 679-62 181-49 338-16 470 42 159 70 275 36 451-1v186H0Z" fill="#b7a8db" opacity=".68"/>
+    <path d="M565 1000c-29-106 41-170 143-205 104-36 220-22 255 30 31 46-6 98-88 111-87 13-132-17-174 64Z" fill="#8ca8d2" opacity=".8"/>
+    <path d="M645 1000c-34-66 8-112 83-141 68-26 147-18 172 12 24 29-1 62-64 70-65 8-103-13-133 59Z" fill="#6f8cc0" opacity=".8"/>
+
+    <g fill="url(#tree)">
+        <path d="M80 830 190 465 300 830Z"/><path d="M112 685h155L190 520Z"/>
+        <path d="M238 930 390 490 542 930Z"/><path d="M286 752h205L390 555Z"/>
+        <path d="M1230 890 1350 520 1470 890Z"/><path d="M1270 724h160l-80-148Z"/>
+        <path d="M1420 950 1530 590 1640 950Z"/><path d="M1450 760h160l-80-135Z"/>
+    </g>
+
+    <g fill="#8cb5d9" opacity=".92">
+        <path d="M92 635 190 465 214 585l-36-19-30 47-32-11Z"/>
+        <path d="M254 675 390 490 430 635l-49-27-43 57-40-17Z"/>
+        <path d="M1240 692 1350 520 1381 646l-42-25-35 52-36-14Z"/>
+        <path d="M1434 742 1530 590 1560 705l-37-22-32 47-32-14Z"/>
+    </g>
+
+    <g transform="translate(1470 585)">
+        <rect x="-20" y="8" width="72" height="85" rx="12" fill="#2b1a50"/>
+        <rect x="-8" y="20" width="48" height="50" rx="7" fill="#ffdf72"/>
+        <circle cx="16" cy="45" r="28" fill="#ffcf55" opacity=".3" filter="url(#blur)"/>
+        <path d="M-3 8C-3-18 35-18 35 8" fill="none" stroke="#271846" stroke-width="8"/>
+    </g>
+
+    <g fill="#f3bdd4" opacity=".35">
+        <circle cx="104" cy="154" r="10"/>
+        <circle cx="1385" cy="112" r="7"/>
+        <circle cx="1120" cy="180" r="5"/>
+        <circle cx="480" cy="145" r="6"/>
+    </g>
+</svg>

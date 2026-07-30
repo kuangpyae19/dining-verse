@@ -1,0 +1,558 @@
+@import url(
+"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+);
+
+:root {
+    /* Main dark olive background */
+    --background-dark: #0d0f08;
+    --background-middle: #1a190b;
+
+    /* Login card */
+    --card-background: rgba(26, 25, 11, 0.94);
+    --card-border: #695b31;
+
+    /* Gold colors */
+    --primary: #e1b753;
+    --primary-light: #ecc058;
+    --primary-dark: #8b7334;
+
+    /* Text */
+    --white: #f5f3eb;
+    --text-light: #d2d0c6;
+    --text-muted: #646356;
+
+    /* Input */
+    --input-background: transparent;
+    --input-border: #5f5c4d;
+
+    /* Messages */
+    --error: #ff9f9f;
+    --success: #b8df9c;
+}
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: "Inter", Arial, sans-serif;
+    background: var(--background-dark);
+    color: var(--white);
+}
+
+button,
+input {
+    font: inherit;
+}
+
+.page-shell {
+    min-height: 100vh;
+
+
+    display: grid;
+    place-items: center;
+
+    padding: 30px 20px;
+
+    position: relative;
+    overflow: hidden;
+
+    background:
+            radial-gradient(
+                    circle at 15% 20%,
+                    rgba(215, 173, 92, 0.16),
+                    transparent 35%
+            ),
+            radial-gradient(
+                    circle at 90% 80%,
+                    rgba(42, 130, 103, 0.22),
+                    transparent 40%
+            ),
+            linear-gradient(
+                    135deg,
+                    var(--background-dark),
+                    var(--background-middle)
+            );
+
+
+}
+
+.page-shell::before {
+    content: "";
+
+    position: absolute;
+    width: 420px;
+    height: 420px;
+
+    top: -170px;
+    right: -120px;
+
+    border-radius: 50%;
+
+    background: rgba(215, 173, 92, 0.09);
+    filter: blur(5px);
+
+
+}
+
+.page-shell::after {
+    content: "";
+
+
+    position: absolute;
+    width: 370px;
+    height: 370px;
+
+    bottom: -170px;
+    left: -100px;
+
+    border-radius: 50%;
+
+    background: rgba(48, 142, 111, 0.14);
+
+
+}
+
+.login-card {
+    width: min(100%, 440px);
+
+
+    position: relative;
+    z-index: 1;
+
+    padding: 42px 40px 34px;
+
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 26px;
+
+    background:
+            linear-gradient(
+                    145deg,
+                    rgba(255, 255, 255, 0.07),
+                    rgba(255, 255, 255, 0.02)
+            ),
+            var(--card-background);
+
+    box-shadow:
+            0 28px 80px rgba(0, 0, 0, 0.42),
+            inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    text-align: center;
+
+    animation: cardEntry 0.5s ease-out;
+
+}
+
+.brand-mark {
+    width: 70px;
+    height: 70px;
+
+
+    display: grid;
+    place-items: center;
+
+    margin: 0 auto 18px;
+
+    border: 1px solid rgba(215, 173, 92, 0.4);
+    border-radius: 22px;
+
+    background:
+            linear-gradient(
+                    145deg,
+                    rgba(215, 173, 92, 0.2),
+                    rgba(215, 173, 92, 0.07)
+            );
+
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+
+
+}
+
+.brand-mark svg {
+    width: 38px;
+    height: 38px;
+
+
+    fill: var(--primary-light);
+
+
+}
+
+.system-name {
+    margin: 0 0 8px;
+
+
+    color: var(--primary-light);
+
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+
+
+}
+
+h1 {
+    margin: 0;
+
+
+    font-size: clamp(2rem, 6vw, 2.7rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+
+
+}
+
+.subtitle {
+    margin: 12px 0 32px;
+
+
+    color: var(--text-muted);
+
+    font-size: 0.92rem;
+    line-height: 1.5;
+
+
+}
+
+.field {
+    margin-bottom: 18px;
+    text-align: left;
+}
+
+.field label {
+    display: block;
+
+
+    margin-bottom: 8px;
+
+    color: var(--text-light);
+
+    font-size: 0.82rem;
+    font-weight: 600;
+
+
+}
+
+.input-wrap {
+    min-height: 52px;
+
+
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    padding: 0 15px;
+
+    border: 1px solid var(--input-border);
+    border-radius: 13px;
+
+    background: var(--input-background);
+
+    transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease,
+            transform 0.2s ease;
+
+
+}
+
+.input-wrap:focus-within {
+    border-color: var(--primary);
+
+
+    box-shadow:
+            0 0 0 3px rgba(215, 173, 92, 0.12);
+
+    transform: translateY(-1px);
+
+
+}
+
+.field-icon,
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+
+
+    fill: none;
+    stroke: currentColor;
+
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+
+}
+
+.field-icon {
+    flex: 0 0 auto;
+    color: var(--primary-light);
+}
+
+.input-wrap input {
+    width: 100%;
+
+
+    padding: 15px 0;
+
+    border: 0;
+    outline: 0;
+
+    color: var(--white);
+    background: transparent;
+
+    font-size: 0.9rem;
+
+
+}
+
+.input-wrap input::placeholder {
+    color: rgba(214, 229, 223, 0.46);
+}
+
+.password-toggle {
+    display: grid;
+    place-items: center;
+
+
+    padding: 5px;
+
+    border: 0;
+
+    color: var(--text-muted);
+    background: transparent;
+
+    cursor: pointer;
+
+
+}
+
+.password-toggle:hover {
+    color: var(--primary-light);
+}
+
+.eye-closed {
+    display: none;
+}
+
+.password-toggle.is-visible .eye-open {
+    display: none;
+}
+
+.password-toggle.is-visible .eye-closed {
+    display: block;
+}
+
+.field-error {
+    min-height: 18px;
+
+
+    display: block;
+
+    padding: 5px 3px 0;
+
+    color: var(--error);
+
+    font-size: 0.74rem;
+    font-weight: 500;
+
+}
+
+.alert {
+    min-height: 22px;
+
+
+    margin-bottom: 10px;
+
+    font-size: 0.82rem;
+    font-weight: 600;
+
+
+}
+
+.alert.error {
+    color: var(--error);
+}
+
+.alert.success {
+    color: var(--success);
+}
+
+.login-button {
+    width: 100%;
+    min-height: 54px;
+
+
+    display: grid;
+    place-items: center;
+
+    border: 0;
+    border-radius: 14px;
+
+    color: #18251f;
+
+    background:
+            linear-gradient(
+                    135deg,
+                    var(--primary-light),
+                    var(--primary)
+            );
+
+    box-shadow:
+            0 15px 30px rgba(215, 173, 92, 0.17);
+
+    font-size: 0.92rem;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease,
+            filter 0.2s ease;
+
+}
+
+.login-button:hover {
+    transform: translateY(-2px);
+
+
+    box-shadow:
+            0 18px 36px rgba(215, 173, 92, 0.23);
+
+    filter: brightness(1.04);
+
+
+}
+
+.login-button:active {
+    transform: translateY(0);
+}
+
+.login-button:disabled {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+.spinner {
+    width: 23px;
+    height: 23px;
+
+    display: none;
+
+    border: 3px solid rgba(24, 37, 31, 0.25);
+    border-top-color: #18251f;
+    border-radius: 50%;
+
+    animation: spin 0.75s linear infinite;
+
+
+}
+
+.login-button.loading .button-text {
+    display: none;
+}
+
+.login-button.loading .spinner {
+    display: block;
+}
+
+.role-info {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 7px;
+
+
+    margin-top: 24px;
+
+
+}
+
+.role-info span {
+    padding: 6px 10px;
+
+
+    border: 1px solid rgba(215, 173, 92, 0.2);
+    border-radius: 20px;
+
+    color: var(--text-muted);
+    background: rgba(215, 173, 92, 0.05);
+
+    font-size: 0.68rem;
+    font-weight: 600;
+
+
+}
+
+.staff-note {
+    margin: 22px 0 0;
+
+    color: rgba(214, 229, 223, 0.48);
+
+    font-size: 0.7rem;
+
+
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes cardEntry {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+    }
+
+
+to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+
+}
+
+@media (max-width: 500px) {
+    .page-shell {
+        padding: 18px;
+    }
+
+    .login-card {
+    padding: 34px 24px 28px;
+    border-radius: 22px;
+}
+
+    .brand-mark {
+        width: 62px;
+        height: 62px;
+    }
+
+    .subtitle {
+        margin-bottom: 27px;
+    }
+
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dining Verse - Manager Dashboard</title>
+    <link rel="stylesheet" href="manager.css?v=60">
+</head>
+<body>
+<div class="manager-app">
+    <aside class="manager-sidebar" id="managerSidebar">
+        <div class="sidebar-brand">
+            <div class="brand-mark">DV</div>
+            <div>
+                <strong>Dining Verse</strong>
+                <span>Manager Center</span>
+            </div>
+        </div>
+
+        <nav class="manager-nav" aria-label="Manager navigation">
+            <button class="nav-item active" type="button" data-view="overview"><span>▣</span>Overview</button>
+            <button class="nav-item" type="button" data-view="sales"><span>↗</span>Sales Analytics</button>
+            <button class="nav-item" type="button" data-view="performance"><span>★</span>Staff Performance</button>
+            <button class="nav-item" type="button" data-view="menu"><span>🍽</span>Menu Management</button>
+            <button class="nav-item" type="button" data-view="tables"><span>▦</span>Table Management</button>
+            <button class="nav-item" type="button" data-view="payments"><span>💳</span>Payment History</button>
+            <button class="nav-item" type="button" data-view="staff"><span>👥</span>Staff Management</button>
+        </nav>
+
+        <div class="sidebar-status">
+            <span class="status-dot" id="sidebarConnectionDot"></span>
+            <span id="sidebarConnectionText">Connecting...</span>
+        </div>
+    </aside>
+
+    <div class="manager-main">
+        <header class="manager-topbar">
+            <div class="topbar-title">
+                <button class="mobile-menu-button" id="mobileMenuButton" type="button" aria-label="Open manager navigation">☰</button>
+                <div>
+                    <p class="eyebrow" id="viewEyebrow">OPERATIONS OVERVIEW</p>
+                    <h1 id="viewTitle">Overview</h1>
+                </div>
+            </div>
+
+            <div class="topbar-actions">
+                <span class="connection-label">
+                    <i id="connectionDot"></i>
+                    <span id="connectionText">Connecting...</span>
+                </span>
+                <button class="secondary-button" id="refreshButton" type="button">Refresh</button>
+
+                <div class="profile-wrapper">
+                    <button class="profile-button" id="profileButton" type="button" aria-expanded="false">
+                        <span id="profileAvatar">M</span>
+                    </button>
+                    <div class="profile-menu" id="profileMenu">
+                        <strong id="profileName">Manager</strong>
+                        <small id="profileUsername">manager</small>
+                        <div class="profile-row"><span>Role</span><b id="profileRole">MANAGER</b></div>
+                        <div class="profile-row"><span>Account</span><b id="profileAccount">ACTIVE</b></div>
+                        <div class="profile-row"><span>Presence</span><b id="profilePresence">ONLINE</b></div>
+                        <button class="logout-button" id="logoutButton" type="button">Log Out</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="workspace-container">
+            <section class="workspace active" id="view-overview">
+                <div class="workspace-heading">
+                    <div>
+                        <p class="eyebrow">TODAY AT A GLANCE</p>
+                        <h2>Restaurant Overview</h2>
+                        <p>See the most important sales and team results without scrolling through full reports.</p>
+                    </div>
+                </div>
+
+                <div class="metrics-grid overview-metrics">
+                    <article class="metric-card"><span>Today Sales</span><strong id="overviewSales">0 MMK</strong></article>
+                    <article class="metric-card"><span>Paid Bills</span><strong id="overviewBills">0</strong></article>
+                    <article class="metric-card"><span>Unpaid Orders</span><strong id="overviewUnpaid">0</strong></article>
+                    <article class="metric-card"><span>Online Staff</span><strong id="overviewOnline">0</strong></article>
+                </div>
+
+                <div class="quick-grid">
+                    <button class="quick-card" type="button" data-goto="sales"><span>↗</span><strong>View Sales Report</strong><small>Charts, categories and top items</small></button>
+                    <button class="quick-card" type="button" data-goto="performance"><span>★</span><strong>View Staff Performance</strong><small>Waiter and kitchen rankings</small></button>
+                    <button class="quick-card" type="button" data-goto="menu"><span>🍽</span><strong>Manage Menu</strong><small>Add, edit, hide and restore items</small></button>
+                    <button class="quick-card" type="button" data-goto="tables"><span>▦</span><strong>Manage Tables</strong><small>Add, edit, disable and restore tables</small></button>
+                </div>
+
+                <div class="two-column-grid">
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="eyebrow">TODAY</p><h3>Top Waiters</h3></div><button class="text-button" type="button" data-goto="performance">Open</button></div>
+                        <div class="ranking-list" id="overviewWaiters"><div class="empty-state">Loading waiter performance...</div></div>
+                    </article>
+                    <article class="panel">
+                        <div class="panel-heading"><div><p class="eyebrow">TODAY</p><h3>Top Kitchen Staff</h3></div><button class="text-button" type="button" data-goto="performance">Open</button></div>
+                        <div class="ranking-list" id="overviewKitchen"><div class="empty-state">Loading kitchen performance...</div></div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="workspace" id="view-sales">
+                <div class="workspace-heading split-heading">
+                    <div>
+                        <p class="eyebrow">FINANCIAL ANALYTICS</p>
+                        <h2>Sales Analytics</h2>
+                        <p>Analyze peak sales, category distribution and top-selling menu items for one period.</p>
+                    </div>
+                    <div class="period-control" id="salesPeriodControl">
+                        <div class="segmented-control" data-period-group="sales">
+                            <button class="active" type="button" data-period="TODAY">Today</button>
+                            <button type="button" data-period="YESTERDAY">Yesterday</button>
+                            <button type="button" data-period="DAY">Day</button>
+                            <button type="button" data-period="WEEK">Week</button>
+                            <button type="button" data-period="MONTH">Month</button>
+                        </div>
+                        <label class="conditional-date" id="salesDateWrap">Select date<input type="date" id="salesDate"></label>
+                        <label class="conditional-date" id="salesMonthWrap">Select month<input type="month" id="salesMonth"></label>
+                    </div>
+                </div>
+
+                <div class="metrics-grid sales-metrics">
+                    <article class="metric-card"><span>Total Sales</span><strong id="salesTotal">0 MMK</strong></article>
+                    <article class="metric-card"><span>Paid Bills</span><strong id="salesBillCount">0</strong></article>
+                    <article class="metric-card"><span>Average Bill</span><strong id="salesAverageBill">0 MMK</strong></article>
+                    <article class="metric-card"><span>Paid Orders</span><strong id="salesOrderCount">0</strong></article>
+                </div>
+
+                <div class="chart-grid">
+                    <article class="panel chart-panel">
+                        <div class="panel-heading"><div><p class="eyebrow">PEAK SALES</p><h3>Peak Sales & Distribution</h3></div><span id="salesPeriodLabel">Today</span></div>
+                        <div class="chart-frame">
+                            <svg id="salesLineChart" class="chart-svg" viewBox="0 0 900 320" role="img" aria-label="Sales distribution chart"></svg>
+                            <div class="chart-empty" id="lineChartEmpty">No paid sales for this period.</div>
+                        </div>
+                        <p class="chart-note" id="salesChartFooter">Hover over a point for sales and bill count.</p>
+                    </article>
+
+                    <article class="panel chart-panel">
+                        <div class="panel-heading"><div><p class="eyebrow">CATEGORY SHARE</p><h3>Sales by Menu Category</h3></div></div>
+                        <div class="pie-layout">
+                            <div class="pie-frame">
+                                <svg id="categoryPieChart" class="pie-svg" viewBox="0 0 240 240" role="img" aria-label="Sales by menu category"></svg>
+                                <div class="chart-empty" id="pieChartEmpty">No category sales for this period.</div>
+                            </div>
+                            <div class="pie-legend" id="categoryLegend"></div>
+                        </div>
+                    </article>
+                </div>
+
+                <article class="panel screen-time-panel">
+                    <div class="panel-heading"><div><p class="eyebrow">MENU PERFORMANCE</p><h3>Top Selling Menu Items</h3></div><span id="topItemsPeriodLabel">Today</span></div>
+                    <div class="screen-time-list" id="topItemsList"><div class="empty-state">Loading top items...</div></div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading"><div><p class="eyebrow">RECENT TRANSACTIONS</p><h3>Latest Payments in This Period</h3></div><button class="text-button" type="button" data-goto="payments">View all</button></div>
+                    <div class="table-scroll"><table><thead><tr><th>Voucher</th><th>Table</th><th>Cashier</th><th>Method</th><th>Amount</th><th>Paid At</th></tr></thead><tbody id="salesPaymentsTable"></tbody></table></div>
+                </article>
+            </section>
+
+            <section class="workspace" id="view-performance">
+                <div class="workspace-heading split-heading">
+                    <div>
+                        <p class="eyebrow">TEAM RESULTS</p>
+                        <h2>Staff Performance</h2>
+                        <p>Open waiter or kitchen rankings directly without passing through sales reports.</p>
+                    </div>
+                    <div class="period-control">
+                        <div class="segmented-control" data-period-group="performance">
+                            <button class="active" type="button" data-period="TODAY">Today</button>
+                            <button type="button" data-period="YESTERDAY">Yesterday</button>
+                            <button type="button" data-period="DAY">Day</button>
+                            <button type="button" data-period="WEEK">Week</button>
+                            <button type="button" data-period="MONTH">Month</button>
+                        </div>
+                        <label class="conditional-date" id="performanceDateWrap">Select date<input type="date" id="performanceDate"></label>
+                        <label class="conditional-date" id="performanceMonthWrap">Select month<input type="month" id="performanceMonth"></label>
+                    </div>
+                </div>
+
+                <div class="large-tabs">
+                    <button class="active" type="button" data-performance-tab="waiter">Waiter Performance</button>
+                    <button type="button" data-performance-tab="kitchen">Kitchen Performance</button>
+                </div>
+
+                <div class="metrics-grid performance-metrics">
+                    <article class="metric-card"><span id="performanceMetric1Label">Waiters</span><strong id="performanceMetric1">0</strong></article>
+                    <article class="metric-card"><span id="performanceMetric2Label">Orders Taken</span><strong id="performanceMetric2">0</strong></article>
+                    <article class="metric-card"><span id="performanceMetric3Label">Top Waiter</span><strong id="performanceMetric3">--</strong></article>
+                    <article class="metric-card"><span id="performanceMetric4Label">Average Points</span><strong id="performanceMetric4">0</strong></article>
+                </div>
+
+                <article class="panel performance-pane active" id="waiterPerformancePane">
+                    <div class="panel-heading"><div><p class="eyebrow">RANKING</p><h3>Waiter Performance</h3></div><span id="performancePeriodLabel">Today</span></div>
+                    <div class="table-scroll"><table><thead><tr><th>Rank</th><th>Waiter</th><th>Presence</th><th>Orders / Points</th><th>Paid Sales</th></tr></thead><tbody id="waiterPerformanceTable"></tbody></table></div>
+                </article>
+
+                <article class="panel performance-pane" id="kitchenPerformancePane">
+                    <div class="panel-heading"><div><p class="eyebrow">RANKING</p><h3>Kitchen Performance</h3></div><span id="kitchenPerformancePeriodLabel">Today</span></div>
+                    <div class="table-scroll"><table><thead><tr><th>Rank</th><th>Kitchen Staff</th><th>Presence</th><th>Completed / Points</th></tr></thead><tbody id="kitchenPerformanceTable"></tbody></table></div>
+                </article>
+            </section>
+
+            <section class="workspace" id="view-menu">
+                <div class="workspace-heading split-heading">
+                    <div><p class="eyebrow">CATALOG CONTROL</p><h2>Menu Management</h2><p>Manager changes appear in the waiter menu automatically.</p></div>
+                    <button class="primary-button" id="addMenuButton" type="button">+ Add Menu Item</button>
+                </div>
+                <div class="filter-bar">
+                    <input type="search" id="menuSearch" placeholder="Search menu items">
+                    <select id="menuCategoryFilter"><option value="ALL">All categories</option></select>
+                    <select id="menuStatusFilter"><option value="ALL">All status</option><option value="AVAILABLE">Available</option><option value="HIDDEN">Hidden</option></select>
+                </div>
+                <div class="catalog-grid" id="managerMenuGrid"><div class="empty-state">Loading menu items...</div></div>
+            </section>
+
+            <section class="workspace" id="view-tables">
+                <div class="workspace-heading split-heading">
+                    <div><p class="eyebrow">FLOOR CONTROL</p><h2>Table Management</h2><p>Add, edit, disable and restore restaurant tables. Only active tables appear to waiter and cashier.</p></div>
+                    <button class="primary-button" id="addTableButton" type="button">+ Add Table</button>
+                </div>
+                <article class="panel">
+                    <div class="table-scroll"><table><thead><tr><th>Table</th><th>Capacity</th><th>Status</th><th>Active</th><th>Actions</th></tr></thead><tbody id="managerTablesTable"><tr><td colspan="5" class="empty-row">Loading tables...</td></tr></tbody></table></div>
+                </article>
+            </section>
+
+            <section class="workspace" id="view-payments">
+                <div class="workspace-heading split-heading">
+                    <div><p class="eyebrow">FINANCIAL AUDIT</p><h2>Payment History</h2><p>Search completed payments without mixing them into performance reports.</p></div>
+                    <div class="date-range-filter"><label>From<input type="date" id="paymentFrom"></label><label>To<input type="date" id="paymentTo"></label><button class="secondary-button" id="paymentApplyButton" type="button">Apply</button></div>
+                </div>
+                <article class="panel">
+                    <div class="table-scroll"><table><thead><tr><th>Voucher</th><th>Order</th><th>Table</th><th>Cashier</th><th>Waiter</th><th>Method</th><th>Amount</th><th>Paid At</th></tr></thead><tbody id="paymentsTable"></tbody></table></div>
+                </article>
+            </section>
+
+            <section class="workspace" id="view-staff">
+                <div class="workspace-heading"><div><p class="eyebrow">ACCOUNT STATUS</p><h2>Staff Management</h2><p>View staff roles, account permission and current presence separately from performance.</p></div></div>
+                <article class="panel">
+                    <div class="table-scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Account</th><th>Presence</th><th>Last Activity</th></tr></thead><tbody id="staffTable"></tbody></table></div>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+
+<nav class="mobile-bottom-nav" aria-label="Mobile manager navigation">
+    <button class="active" type="button" data-view="overview">Overview</button>
+    <button type="button" data-view="sales">Sales</button>
+    <button type="button" data-view="performance">Performance</button>
+    <button type="button" id="mobileMoreButton">More</button>
+</nav>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<dialog class="management-dialog" id="menuDialog">
+    <form method="dialog" id="menuForm">
+        <div class="dialog-heading"><div><p class="eyebrow">MENU ITEM</p><h3 id="menuDialogTitle">Add Menu Item</h3></div><button class="icon-button" value="cancel" type="submit">×</button></div>
+        <input type="hidden" id="menuItemId">
+        <div class="form-grid">
+            <label>Item Name<input type="text" id="menuItemName" maxlength="120" required></label>
+            <label>Price (MMK)<input type="number" id="menuItemPrice" min="1" step="0.01" required></label>
+            <label class="full-width">Description<textarea id="menuItemDescription" rows="3"></textarea></label>
+            <label>Category<select id="menuItemCategory" required></select></label>
+            <label>Status<select id="menuItemAvailable"><option value="true">Available</option><option value="false">Hidden</option></select></label>
+            <label class="full-width">Menu Photo<input type="file" id="menuItemImageFile" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="full-width">Image URL<input type="text" id="menuItemImageUrl" placeholder="/menu-images/example.jpg"></label>
+        </div>
+        <div class="image-preview-wrap"><img id="menuImagePreview" src="/menu-images/menu-placeholder.svg" alt="Menu item preview"></div>
+        <p class="form-message" id="menuFormMessage"></p>
+        <div class="dialog-actions"><button class="secondary-button" value="cancel" type="submit">Cancel</button><button class="primary-button" id="saveMenuButton" type="button">Save Menu Item</button></div>
+    </form>
+</dialog>
+
+<dialog class="management-dialog small-dialog" id="tableDialog">
+    <form method="dialog" id="tableForm">
+        <div class="dialog-heading"><div><p class="eyebrow">RESTAURANT TABLE</p><h3 id="tableDialogTitle">Add Table</h3></div><button class="icon-button" value="cancel" type="submit">×</button></div>
+        <input type="hidden" id="tableId">
+        <div class="form-grid single-column">
+            <label>Table Number<input type="text" id="tableNumber" maxlength="40" placeholder="T-13" required></label>
+            <label>Capacity<input type="number" id="tableCapacity" min="1" max="100" value="4" required></label>
+            <label>Status<select id="tableActive"><option value="true">Active</option><option value="false">Disabled</option></select></label>
+        </div>
+        <p class="form-message" id="tableFormMessage"></p>
+        <div class="dialog-actions"><button class="secondary-button" value="cancel" type="submit">Cancel</button><button class="primary-button" id="saveTableButton" type="button">Save Table</button></div>
+    </form>
+</dialog>
+
+<div class="toast" id="managerToast" role="status" aria-live="polite"></div>
+<script src="manager.js?v=60"></script>
+</body>
+</html>

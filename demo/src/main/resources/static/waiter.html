@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Dining Verse - Waiter Terminal</title>
+
+    <link rel="stylesheet" href="waiter.css?v=40">
+</head>
+
+<body>
+
+<div class="waiter-app">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">♨</div>
+
+            <div>
+                <strong>Dining Verse</strong>
+                <span>Waiter Terminal</span>
+            </div>
+        </div>
+
+        <div class="waiter-profile-wrapper">
+            <button class="waiter-profile" id="waiter-profile-button" type="button" aria-expanded="false">
+                <span class="waiter-avatar" id="waiter-avatar">W</span>
+                <span class="waiter-profile-copy">
+                    <strong id="waiter-name">Waiter</strong>
+                    <span id="waiter-username">waiter</span>
+                </span>
+                <span class="profile-chevron">⌄</span>
+            </button>
+
+            <div class="waiter-profile-menu" id="waiter-profile-menu">
+                <div class="profile-menu-row"><span>Role</span><strong id="waiter-profile-role">WAITER</strong></div>
+                <div class="profile-menu-row"><span>Account</span><strong id="waiter-account-status">ACTIVE</strong></div>
+                <div class="profile-menu-row"><span>Presence</span><strong id="waiter-presence-status">ONLINE</strong></div>
+                <button class="logout-button" id="logout-button" type="button">Log Out</button>
+            </div>
+        </div>
+
+        <nav class="waiter-navigation">
+
+            <button
+                    class="nav-button active"
+                    data-view="floor"
+                    type="button"
+            >
+                <span>⌂</span>
+                Floor Plan
+            </button>
+
+            <button
+                    class="nav-button"
+                    data-view="menu"
+                    type="button"
+            >
+                <span>☰</span>
+                Full Menu
+            </button>
+
+            <button
+                    class="nav-button"
+                    data-view="orders"
+                    type="button"
+            >
+                <span>✓</span>
+                My Active Orders
+
+                <b id="order-count">0</b>
+            </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <div class="connection-status">
+                <span id="connection-dot"></span>
+                <span id="connection-text">
+                    Connecting...
+                </span>
+            </div>
+
+
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <!-- FLOOR VIEW -->
+        <section
+                class="view active"
+                id="floor-view"
+        >
+
+            <header class="view-header">
+
+                <div>
+                    <p class="eyebrow">
+                        TABLE MANAGEMENT
+                    </p>
+
+                    <h1>Restaurant Floor Overview</h1>
+
+                    <p>
+                        Available and occupied tables can receive
+                        orders. Reserved tables are read-only.
+                    </p>
+                </div>
+
+                <button
+                        class="outline-button"
+                        id="refresh-tables-button"
+                        type="button"
+                >
+                    Refresh Tables
+                </button>
+
+            </header>
+
+            <div
+                    class="warning-message"
+                    id="reservation-warning"
+            ></div>
+
+            <div
+                    class="table-grid"
+                    id="table-grid"
+            >
+                <div class="loading-state">
+                    Loading restaurant tables...
+                </div>
+            </div>
+
+            <div class="table-legend">
+                <span>
+                    <i class="available"></i>
+                    Available
+                </span>
+
+                <span>
+                    <i class="occupied"></i>
+                    Occupied
+                </span>
+
+                <span>
+                    <i class="reserved"></i>
+                    Reserved
+                </span>
+            </div>
+
+        </section>
+
+        <!-- MENU VIEW -->
+        <section
+                class="view"
+                id="menu-view"
+        >
+
+            <header class="view-header">
+
+                <div>
+                    <p class="eyebrow">ORDER ENTRY</p>
+                    <h1>Food & Beverage Menu</h1>
+
+                    <p>
+                        Select items and edit the ticket before
+                        sending it to the kitchen.
+                    </p>
+                </div>
+
+                <label class="search-box">
+                    <span>⌕</span>
+
+                    <input
+                            id="menu-search"
+                            type="search"
+                            placeholder="Search menu"
+                    >
+                </label>
+
+            </header>
+
+            <div
+                    class="category-tabs"
+                    id="category-tabs"
+            ></div>
+
+            <div
+                    class="menu-grid"
+                    id="menu-grid"
+            >
+                <div class="loading-state">
+                    Loading menu...
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ACTIVE ORDERS VIEW -->
+        <section
+                class="view"
+                id="orders-view"
+        >
+
+            <header class="view-header">
+
+                <div>
+                    <p class="eyebrow">
+                        SERVICE TRACKING
+                    </p>
+
+                    <h1>My Active Orders</h1>
+
+                    <p>
+                        View kitchen progress and mark ready
+                        orders as served.
+                    </p>
+                </div>
+
+                <button
+                        class="outline-button"
+                        id="refresh-orders-button"
+                        type="button"
+                >
+                    Refresh Orders
+                </button>
+
+            </header>
+
+            <div
+                    class="order-list"
+                    id="order-list"
+            >
+                <div class="loading-state">
+                    Loading active orders...
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ORDER TICKET -->
+    <aside
+            class="ticket-panel"
+            id="ticket-panel"
+    >
+
+        <div class="ticket-header">
+
+            <div>
+                <p class="eyebrow">ACTIVE TICKET</p>
+                <h2>Kitchen Order</h2>
+            </div>
+
+            <button
+                    class="close-ticket-button"
+                    id="close-ticket-button"
+                    type="button"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <label class="ticket-label">
+            Selected Table
+
+            <select id="table-select">
+                <option value="">
+                    Choose table
+                </option>
+            </select>
+        </label>
+
+        <div
+                class="selected-table-details"
+                id="selected-table-details"
+        >
+            No table selected
+        </div>
+
+        <div
+                class="ticket-items"
+                id="ticket-items"
+        >
+            <div class="empty-ticket">
+                <strong>＋</strong>
+                <span>
+                    Select a table and add menu items.
+                </span>
+            </div>
+        </div>
+
+        <div class="ticket-footer">
+
+            <div class="ticket-total">
+                <span>Subtotal</span>
+                <strong id="ticket-subtotal">
+                    0 MMK
+                </strong>
+            </div>
+
+            <button
+                    class="submit-order-button"
+                    id="submit-order-button"
+                    type="button"
+                    disabled
+            >
+                Send Order to Kitchen
+            </button>
+
+            <div
+                    class="ticket-message"
+                    id="ticket-message"
+            ></div>
+
+        </div>
+
+    </aside>
+
+    <button
+            class="mobile-ticket-button"
+            id="mobile-ticket-button"
+            type="button"
+    >
+        View Ticket
+        <span id="mobile-cart-count">0</span>
+    </button>
+
+    <div
+            class="toast-message"
+            id="toast-message"
+    ></div>
+
+</div>
+
+<script src="waiter.js?v=40"></script>
+
+</body>
+</html>

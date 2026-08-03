@@ -1757,3 +1757,24 @@ main {
         margin: 0mm;
     }
 }
+/* Thermal-printer refinements for 80 mm receipt paper. */
+@media print {
+    html,
+    body {
+        width: 80mm !important;
+        min-width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+    }
+
+    .paper-tape-wrapper,
+    #paper-tape {
+        box-sizing: border-box !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        font-family: "Courier New", Courier, monospace !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

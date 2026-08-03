@@ -63,6 +63,7 @@ public class SecurityConfig {
                         // Public login files
                         .requestMatchers(
                                 "/",
+                                "/health",
                                 "/index.html",
                                 "/style.css",
                                 "/script.js",

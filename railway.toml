@@ -4,6 +4,6 @@ buildCommand = "bash ./mvnw -B clean package -DskipTests"
 
 [deploy]
 startCommand = "java -jar target/demo-0.0.1-SNAPSHOT.jar"
-healthcheckPath = "/"
+healthcheckPath = "/health"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"

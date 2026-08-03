@@ -42,6 +42,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const TAX_RATE = 0.05;
 
+    // Track voucher print lock state
+    let isVoucherPrinted = false;
+
     const state = {
         tables: [],
         orders: [],
@@ -162,6 +165,9 @@ document.addEventListener("DOMContentLoaded", function () {
         digitalButton:
             document.getElementById("tender-digital-btn"),
 
+        printButton:
+            document.getElementById("print-receipt-btn"),
+
         toast:
             document.getElementById("cashier-toast")
     };
@@ -269,7 +275,9 @@ document.addEventListener("DOMContentLoaded", function () {
         elements.profileAvatar.textContent = displayName.trim().charAt(0).toUpperCase() || "C";
         elements.accountStatus.textContent = user.active === false ? "DISABLED" : "ACTIVE";
         elements.presenceStatus.textContent = user.online === false ? "OFFLINE" : "ONLINE";
-        document.getElementById("tape-operator").textContent = displayName;
+
+        const tapeOp = document.getElementById("tape-operator");
+        if (tapeOp) tapeOp.textContent = displayName;
     }
 
     /*
@@ -618,10 +626,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return "OCCUPIED";
         }
 
-        /*
-         * A future reservation must not immediately
-         * make a table reserved.
-         */
         return "AVAILABLE";
     }
 
@@ -1525,7 +1529,8 @@ document.addEventListener("DOMContentLoaded", function () {
         ).textContent =
             table.tableNumber;
 
-        elements.checkoutButton.disabled = false;
+        // Reset voucher print requirement whenever a bill workspace is rendered
+        resetVoucherPrintState();
     }
 
     function getItemTotal(item) {
@@ -1603,6 +1608,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function returnToFloorPlan() {
 
         state.selectedOrderId = null;
+        resetVoucherPrintState();
 
         elements.billingPane.classList.remove(
             "active-workspace"
@@ -1611,6 +1617,61 @@ document.addEventListener("DOMContentLoaded", function () {
         elements.floorPane.classList.add(
             "active-workspace"
         );
+    }
+
+    /**
+     * Triggers native browser print dialog targeting the receipt
+     */
+    function printReceipt() {
+        const receiptElement = document.querySelector(".paper-tape-wrapper") ||
+            document.getElementById("paper-tape") ||
+            document.querySelector(".receipt-tape-column");
+
+        if (!receiptElement) {
+            showToast("Receipt template not found.", "error");
+            return;
+        }
+
+        if (state.selectedOrderId === null) {
+            showToast("No active bill selected to print.", "error");
+            return;
+        }
+
+        // Mark voucher as printed and update settle payment button state
+        isVoucherPrinted = true;
+        updateCheckoutButtonState();
+
+        // Launch browser print workflow
+        window.print();
+    }
+
+    /**
+     * Updates checkout/settle payment button state & UI hint
+     */
+    function updateCheckoutButtonState() {
+
+        if (!elements.checkoutButton) return;
+
+        const hasSelectedOrder = state.selectedOrderId !== null;
+
+        if (!hasSelectedOrder) {
+            elements.checkoutButton.disabled = true;
+            elements.checkoutButton.title = "No active order selected.";
+        } else if (!isVoucherPrinted) {
+            elements.checkoutButton.disabled = true;
+            elements.checkoutButton.title = "Please print the voucher first to enable payment settlement.";
+        } else {
+            elements.checkoutButton.disabled = false;
+            elements.checkoutButton.title = "Proceed to settle payment.";
+        }
+    }
+
+    /**
+     * Resets the print lock requirement
+     */
+    function resetVoucherPrintState() {
+        isVoucherPrinted = false;
+        updateCheckoutButtonState();
     }
 
     /*
@@ -1911,11 +1972,25 @@ document.addEventListener("DOMContentLoaded", function () {
             returnToFloorPlan
         );
 
+        // Bind print trigger to print button element if available
+        if (elements.printButton) {
+            elements.printButton.addEventListener(
+                "click",
+                printReceipt
+            );
+        } else {
+            // Alternative delegate click binding for print button
+            document.addEventListener("click", function(event) {
+                if (event.target.closest("#print-receipt-btn")) {
+                    printReceipt();
+                }
+            });
+        }
+
         elements.checkoutButton.addEventListener(
             "click",
             function () {
-
-                if (state.selectedOrderId !== null) {
+                if (state.selectedOrderId !== null && isVoucherPrinted) {
                     paymentModal.show();
                 }
             }

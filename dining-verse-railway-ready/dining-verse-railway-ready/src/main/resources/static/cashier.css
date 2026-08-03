@@ -1719,3 +1719,41 @@ main {
 .dropdown-user-info strong {
     color: var(--accent);
 }
+/* ==========================================
+   USB / System Printer Formatting Overrides
+   ========================================== */
+@media print {
+    /* Hide the entire application interface */
+    body * {
+        visibility: hidden !important;
+    }
+
+    /* Target and display ONLY the receipt area */
+    .paper-tape-wrapper,
+    .paper-tape-wrapper *,
+    #paper-tape,
+    #paper-tape * {
+        visibility: visible !important;
+    }
+
+    /* Position receipt for clear printing */
+    .paper-tape-wrapper,
+    #paper-tape {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 80mm !important; /* Adjust to fit receipt paper width */
+        margin: 0 !important;
+        padding: 8px !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    /* Remove default browser margins for clean printing */
+    @page {
+        size: auto;
+        margin: 0mm;
+    }
+}

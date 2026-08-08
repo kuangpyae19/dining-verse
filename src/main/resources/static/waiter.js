@@ -107,6 +107,11 @@ const elements = {
             "ticket-subtotal"
         ),
 
+    ticketEstimate:
+        document.getElementById(
+            "ticket-estimate"
+        ),
+
     ticketMessage:
         document.getElementById(
             "ticket-message"
@@ -891,6 +896,8 @@ function renderMenu() {
                 }
                         </p>
 
+                        <span class="menu-prep-time">⏱ ~${Number(item.preparationMinutes || 10)} min</span>
+
                         <div class="menu-card-footer">
 
                             <span class="menu-price">
@@ -941,6 +948,7 @@ function addToCart(menuItemId) {
             menuItemId: Number(menuItem.id),
             name: menuItem.name,
             price: Number(menuItem.price || 0),
+            preparationMinutes: Number(menuItem.preparationMinutes || 10),
             quantity: 1,
             note: ""
         });
@@ -1008,8 +1016,7 @@ function renderCart() {
                                 </h4>
 
                                 <p>
-                                    ${formatMoney(item.price)}
-                                    each
+                                    ${formatMoney(item.price)} each · ⏱ ~${Number(item.preparationMinutes || 10)} min
                                 </p>
                             </div>
 
@@ -1073,6 +1080,18 @@ function renderCart() {
 
     elements.ticketSubtotal.textContent =
         formatMoney(subtotal);
+
+    const estimatedMinutes = state.cart.reduce(
+        function (max, item) {
+            return Math.max(max, Number(item.preparationMinutes || 10));
+        },
+        0
+    );
+    if (elements.ticketEstimate) {
+        elements.ticketEstimate.textContent = estimatedMinutes > 0
+            ? `~${estimatedMinutes} min`
+            : "--";
+    }
 
     elements.mobileCartCount.textContent =
         String(itemCount);
@@ -1277,6 +1296,8 @@ function renderOrders() {
 
                         </div>
 
+                        ${renderOrderTiming(order)}
+
                         <div class="order-items">
 
                             ${
@@ -1291,6 +1312,7 @@ function renderOrders() {
                             )}
                                                     ×
                                                     ${item.quantity}
+                                                    <small class="order-item-prep">⏱ ${Number(item.preparationMinutes || 10)} min</small>
                                                 </span>
 
                                                 <span>
@@ -1343,6 +1365,63 @@ function renderOrders() {
                 `;
             })
             .join("");
+}
+
+function getOrderTiming(order) {
+    const createdAt = new Date(order.createdAt);
+    const now = new Date();
+    const estimatedMinutes = Math.max(1, Number(order.estimatedPrepMinutes || 10));
+    const estimatedReadyAt = order.estimatedReadyAt
+        ? new Date(order.estimatedReadyAt)
+        : new Date(createdAt.getTime() + estimatedMinutes * 60000);
+    const waitingEnd = order.servedAt ? new Date(order.servedAt) : now;
+    const waitingMinutes = Number.isNaN(createdAt.getTime()) || Number.isNaN(waitingEnd.getTime())
+        ? 0
+        : Math.max(0, Math.floor((waitingEnd.getTime() - createdAt.getTime()) / 60000));
+    const remainingMinutes = Number.isNaN(estimatedReadyAt.getTime())
+        ? 0
+        : Math.ceil((estimatedReadyAt.getTime() - now.getTime()) / 60000);
+    return { createdAt, estimatedReadyAt, estimatedMinutes, waitingMinutes, remainingMinutes };
+}
+
+function formatClock(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "--";
+    return date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+}
+
+function renderOrderTiming(order) {
+    const timing = getOrderTiming(order);
+    const status = normalizeStatus(order.orderStatus);
+    let timingClass = "normal";
+    let timingText = `Remaining ~${Math.max(0, timing.remainingMinutes)} min`;
+
+    if (status === "SERVED") {
+        timingClass = "ready";
+        timingText = `Served · total customer wait ${timing.waitingMinutes} min`;
+    } else if (status === "READY") {
+        const readyAt = order.readyAt ? new Date(order.readyAt) : new Date();
+        const actual = Number.isNaN(timing.createdAt.getTime())
+            ? timing.waitingMinutes
+            : Math.max(0, Math.round((readyAt.getTime() - timing.createdAt.getTime()) / 60000));
+        timingClass = "ready";
+        timingText = `Ready · kitchen time ${actual} min`;
+    } else if (timing.remainingMinutes < 0) {
+        timingClass = "late";
+        timingText = `Late by ${Math.abs(timing.remainingMinutes)} min`;
+    } else if (timing.remainingMinutes <= 3) {
+        timingClass = "due";
+        timingText = `Due soon · ~${timing.remainingMinutes} min left`;
+    }
+
+    return `
+        <div class="order-timing ${timingClass}">
+            <span><b>Waiting</b> ${timing.waitingMinutes} min</span>
+            <span><b>Estimated prep</b> ~${timing.estimatedMinutes} min</span>
+            <span><b>Expected</b> ${escapeHtml(formatClock(timing.estimatedReadyAt))}</span>
+            <strong>${escapeHtml(timingText)}</strong>
+        </div>
+    `;
 }
 
 async function markServed(

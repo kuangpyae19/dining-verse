@@ -4,6 +4,7 @@ import Resturant_system.demo.dto.*;
 import Resturant_system.demo.entity.*;
 import Resturant_system.demo.repository.ReservationRepository;
 import Resturant_system.demo.repository.RestaurantTableRepository;
+import Resturant_system.demo.repository.UserRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,16 +20,19 @@ public class ReservationService {
 
     private final ReservationRepository reservationRepository;
     private final RestaurantTableRepository tableRepository;
+    private final UserRepository userRepository;
 
     public ReservationService(
             ReservationRepository reservationRepository,
-            RestaurantTableRepository tableRepository
+            RestaurantTableRepository tableRepository,
+            UserRepository userRepository
     ) {
         this.reservationRepository =
                 reservationRepository;
 
         this.tableRepository =
                 tableRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -40,6 +44,7 @@ public class ReservationService {
 
         RestaurantTable table =
                 getRequiredTable(request.tableId());
+        ensureUserOwnsTable(cashierUsername, table);
 
         validateOverlap(
                 table.getId(),
@@ -72,17 +77,21 @@ public class ReservationService {
     @Transactional
     public CashierReservationResponse update(
             Long reservationId,
-            ReservationRequest request
+            ReservationRequest request,
+            String cashierUsername
     ) {
         validateRequest(request, true);
 
         Reservation reservation =
                 getRequiredReservation(reservationId);
+        ensureUserOwnsTable(cashierUsername, reservation.getRestaurantTable());
 
         requireBooked(reservation);
 
         RestaurantTable table =
                 getRequiredTable(request.tableId());
+        ensureUserOwnsTable(cashierUsername, table);
+        ensureUserOwnsTable(cashierUsername, reservation.getRestaurantTable());
 
         validateOverlap(
                 table.getId(),
@@ -103,10 +112,12 @@ public class ReservationService {
 
     @Transactional
     public CashierReservationResponse cancel(
-            Long reservationId
+            Long reservationId,
+            String cashierUsername
     ) {
         Reservation reservation =
                 getRequiredReservation(reservationId);
+        ensureUserOwnsTable(cashierUsername, reservation.getRestaurantTable());
 
         requireBooked(reservation);
 
@@ -129,10 +140,12 @@ public class ReservationService {
 
     @Transactional
     public CashierReservationResponse checkIn(
-            Long reservationId
+            Long reservationId,
+            String cashierUsername
     ) {
         Reservation reservation =
                 getRequiredReservation(reservationId);
+        ensureUserOwnsTable(cashierUsername, reservation.getRestaurantTable());
 
         requireBooked(reservation);
 
@@ -165,12 +178,14 @@ public class ReservationService {
 
     @Transactional(readOnly = true)
     public List<CashierReservationResponse>
-    getCashierReservations() {
+    getCashierReservations(String cashierUsername) {
         LocalDateTime earliestVisibleTime =
                 LocalDateTime.now().minusHours(2);
 
+        Long restaurantId = requiredRestaurantId(cashierUsername);
         return reservationRepository
-                .findByStatusAndReservationAtAfterOrderByReservationAtAsc(
+                .findByRestaurantTable_Restaurant_IdAndStatusAndReservationAtAfterOrderByReservationAtAsc(
+                        restaurantId,
                         ReservationStatus.BOOKED,
                         earliestVisibleTime
                 )
@@ -181,12 +196,14 @@ public class ReservationService {
 
     @Transactional(readOnly = true)
     public List<WaiterReservationResponse>
-    getWaiterReservations() {
+    getWaiterReservations(String waiterUsername) {
         LocalDateTime earliestVisibleTime =
                 LocalDateTime.now().minusHours(2);
 
+        Long restaurantId = requiredRestaurantId(waiterUsername);
         return reservationRepository
-                .findByStatusAndReservationAtAfterOrderByReservationAtAsc(
+                .findByRestaurantTable_Restaurant_IdAndStatusAndReservationAtAfterOrderByReservationAtAsc(
+                        restaurantId,
                         ReservationStatus.BOOKED,
                         earliestVisibleTime
                 )
@@ -399,6 +416,23 @@ public class ReservationService {
                     HttpStatus.CONFLICT,
                     "Only booked reservations can be changed."
             );
+        }
+    }
+
+
+    private Long requiredRestaurantId(String username) {
+        AppUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff account was not found."));
+        if (user.getRestaurant() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This account is not assigned to a restaurant.");
+        }
+        return user.getRestaurant().getId();
+    }
+
+    private void ensureUserOwnsTable(String username, RestaurantTable table) {
+        Long restaurantId = requiredRestaurantId(username);
+        if (table == null || table.getRestaurant() == null || !restaurantId.equals(table.getRestaurant().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This table belongs to another restaurant.");
         }
     }
 

@@ -1,10 +1,10 @@
-# Railway Deployment Guide
+# Dining Verse - Railway Deployment
 
-This project is prepared for Railway's Railpack builder. No Dockerfile is required.
+This project is root-ready for Railway. No Dockerfile is required.
 
-## 1. GitHub repository structure
+## Repository root
 
-The repository root must directly contain:
+After extracting the final ZIP, put these files directly at the root of the GitHub repository:
 
 - `pom.xml`
 - `mvnw`
@@ -12,13 +12,16 @@ The repository root must directly contain:
 - `railway.toml`
 - `src/`
 
-Do not commit the ZIP itself as the application. Extract it, create the repository in the extracted folder, commit the files, and push them.
+Do not put all of them inside another `dining-verse-*` folder in GitHub.
 
-## 2. Create Railway services
+## Railway services
 
-1. Create a Railway project from the GitHub repository.
-2. Add PostgreSQL inside the same Railway project.
-3. Open the Dining Verse service and add:
+Create one Railway project containing both:
+
+1. the Dining Verse GitHub/Spring Boot service
+2. one PostgreSQL service
+
+In the **Dining Verse application service -> Variables**, add:
 
 ```text
 PGHOST=${{Postgres.PGHOST}}
@@ -29,43 +32,72 @@ PGPASSWORD=${{Postgres.PGPASSWORD}}
 SESSION_COOKIE_SECURE=true
 ```
 
-Replace `Postgres` with the exact database service name when necessary.
+Replace `Postgres` with the exact name of the PostgreSQL service when it is named differently.
 
-## 3. Persistent menu images
+## Persistent menu images
 
-Attach a Railway Volume to the Dining Verse service using this mount path:
+The app can store manager-uploaded menu photos in a Railway Volume.
 
-```text
-/data
-```
+Recommended setup:
 
-Then add this Dining Verse variable:
+- Add a Volume to the Dining Verse service.
+- Mount it at `/data`.
+- Add this application variable:
 
 ```text
 MENU_UPLOAD_DIRECTORY=/data/menu-images
 ```
 
-## 4. Included deployment commands
+## Build, start and health check
 
-The root `railway.toml` configures:
+`railway.toml` already contains the project commands:
 
 ```text
 Build: bash ./mvnw -B clean package -DskipTests
 Start: java -jar target/demo-0.0.1-SNAPSHOT.jar
 Health check: /health
-Health timeout: 300 seconds
 ```
 
-The application listens on Railway's injected `PORT` variable.
+Leave Railway Root Directory empty when `pom.xml` is at the GitHub repository root.
 
-## 5. Public URL
+## Demo accounts
 
-After the deployment becomes active, open the Dining Verse service, go to Networking, and generate a Railway domain.
+```text
+Owner:   owner1   / owner123
+Manager: manager1 / manager123
+Waiter:  waiter1  / waiter123
+Kitchen: kitchen1 / kitchen123
+Cashier: cashier1 / cashier123
+```
 
-## 6. Receipt printer
+The default users belong to the Main Restaurant. The Owner is group-wide and is not assigned to only one restaurant.
 
-The Cashier page uses the browser's print dialog. Select the receipt printer and use 80 mm paper. Set margins to none or minimum and turn off browser headers and footers.
+## New multi-restaurant feature
 
-## 7. Security note
+The Owner portal can:
 
-This remains a university/demo system. Replace the default user passwords before sharing the website publicly. CSRF is currently disabled and should be implemented before using real customer or payment information.
+- add restaurants/branches
+- optionally create the branch's first manager account
+- enable or disable a restaurant without deleting its history
+- compare sales across restaurants
+- open a sales report for one restaurant
+- review average customer waiting time and late orders
+
+A newly created restaurant receives 12 default tables. Its menu currently uses the shared Dining Verse menu catalog.
+
+## Preparation-time feature
+
+Managers can set a preparation time (1-240 minutes) for each dish. When an order is sent:
+
+- the estimated order preparation time is the longest dish preparation time in the ticket
+- an expected-ready timestamp is stored
+- waiter and kitchen UIs show customer waiting time, expected-ready time, remaining time, and late status
+- the Owner report can compare average customer waiting time and late orders
+
+## Existing database note
+
+For the cleanest first deployment of the multi-restaurant version, use a fresh Railway PostgreSQL database. Hibernate `update` creates the new restaurant and ETA columns, but an older database can retain legacy constraints from the previous single-restaurant schema.
+
+## Security note
+
+This is still a university/demo project. Change demo passwords before a public demonstration that accepts real data. CSRF is currently disabled, so additional security work is required before real commercial use.

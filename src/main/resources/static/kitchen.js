@@ -198,23 +198,59 @@ function formatElapsedTime(createdAt) {
         : `${hours}h ago`;
 }
 
+function getOrderTiming(order) {
+    const createdAt = new Date(order.createdAt);
+    const now = new Date();
+    const estimatedMinutes = Math.max(1, Number(order.estimatedPrepMinutes || 10));
+    const estimatedReadyAt = order.estimatedReadyAt
+        ? new Date(order.estimatedReadyAt)
+        : new Date(createdAt.getTime() + estimatedMinutes * 60000);
+    const waitingMinutes = Number.isNaN(createdAt.getTime())
+        ? 0
+        : Math.max(0, Math.floor((now.getTime() - createdAt.getTime()) / 60000));
+    const remainingMinutes = Number.isNaN(estimatedReadyAt.getTime())
+        ? 0
+        : Math.ceil((estimatedReadyAt.getTime() - now.getTime()) / 60000);
+    return {createdAt, estimatedReadyAt, estimatedMinutes, waitingMinutes, remainingMinutes};
+}
+
+function formatClock(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "--";
+    return date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+}
+
 function getUrgencyClass(order) {
-    const minutes = getElapsedMinutes(order.createdAt);
+    const timing = getOrderTiming(order);
     const status = normalizeStatus(order.orderStatus);
 
-    if (minutes >= 15) {
-        return "urgent";
-    }
-
-    if (status === "NEW" && minutes <= 2) {
-        return "new-order";
-    }
-
-    if (status === "PREPARING") {
-        return "processing";
-    }
-
+    if (timing.remainingMinutes < 0) return "urgent";
+    if (timing.remainingMinutes <= 3) return "due-soon";
+    if (status === "NEW" && timing.waitingMinutes <= 2) return "new-order";
+    if (status === "PREPARING") return "processing";
     return "";
+}
+
+function renderTimingSummary(order) {
+    const timing = getOrderTiming(order);
+    let statusClass = "normal";
+    let statusText = `~${Math.max(0, timing.remainingMinutes)} min remaining`;
+    if (timing.remainingMinutes < 0) {
+        statusClass = "late";
+        statusText = `LATE BY ${Math.abs(timing.remainingMinutes)} MIN`;
+    } else if (timing.remainingMinutes <= 3) {
+        statusClass = "due";
+        statusText = `DUE SOON · ${timing.remainingMinutes} MIN`;
+    }
+    return `
+        <div class="kitchen-timing ${statusClass}">
+            <span><b>Ordered</b>${formatClock(timing.createdAt)}</span>
+            <span><b>Waiting</b>${timing.waitingMinutes} min</span>
+            <span><b>Estimated</b>~${timing.estimatedMinutes} min</span>
+            <span><b>Expected</b>${formatClock(timing.estimatedReadyAt)}</span>
+            <strong>${statusText}</strong>
+        </div>
+    `;
 }
 
 function updateMetrics() {
@@ -329,6 +365,7 @@ function renderOrders() {
                                 item.menuItemName
                             )}
                                           </span>
+                                          <span class="item-prep-time">⏱ ~${Number(item.preparationMinutes || 10)} min</span>
 
                                           ${
                                 item.note
@@ -375,12 +412,9 @@ function renderOrders() {
                                 data-created-at="${escapeAttribute(
                     order.createdAt
                 )}"
+                                data-estimated-ready-at="${escapeAttribute(order.estimatedReadyAt || "")}"
                             >
-                                ${escapeHtml(
-                    formatElapsedTime(
-                        order.createdAt
-                    )
-                )}
+                                Waiting ${getElapsedMinutes(order.createdAt)} min
                             </span>
 
                         </div>
@@ -399,6 +433,8 @@ function renderOrders() {
                                 ${status}
                             </span>
                         </div>
+
+                        ${renderTimingSummary(order)}
 
                         <div class="order-items">
                             ${itemsHtml}
@@ -568,9 +604,7 @@ function updateVisibleTimers() {
         .querySelectorAll("[data-created-at]")
         .forEach((timer) => {
             timer.textContent =
-                formatElapsedTime(
-                    timer.dataset.createdAt
-                );
+                `Waiting ${getElapsedMinutes(timer.dataset.createdAt)} min`;
         });
 }
 

@@ -10,7 +10,8 @@
 
     <title>Dining Verse - Waiter Terminal</title>
 
-    <link rel="stylesheet" href="waiter.css?v=40">
+    <link rel="stylesheet" href="waiter.css?v=71">
+    <link rel="stylesheet" href="theme.css?v=1">
 </head>
 
 <body>
@@ -27,6 +28,8 @@
                 <span>Waiter Terminal</span>
             </div>
         </div>
+
+        <button class="theme-toggle" type="button" data-theme-toggle>☀ Light Mode</button>
 
         <div class="waiter-profile-wrapper">
             <button class="waiter-profile" id="waiter-profile-button" type="button" aria-expanded="false">
@@ -310,6 +313,11 @@
                 </strong>
             </div>
 
+            <div class="ticket-estimate">
+                <span>Estimated preparation</span>
+                <strong id="ticket-estimate">--</strong>
+            </div>
+
             <button
                     class="submit-order-button"
                     id="submit-order-button"
@@ -344,7 +352,8 @@
 
 </div>
 
-<script src="waiter.js?v=40"></script>
+<script src="theme.js?v=1"></script>
+<script src="waiter.js?v=71"></script>
 
 </body>
 </html>

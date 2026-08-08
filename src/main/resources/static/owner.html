@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dining Verse - Owner Portal</title>
+    <link rel="stylesheet" href="owner.css?v=71">
+    <link rel="stylesheet" href="theme.css?v=1">
+</head>
+<body>
+<div class="owner-app">
+    <aside class="owner-sidebar" id="ownerSidebar">
+        <div class="owner-brand">
+            <div class="owner-brand-mark">DV</div>
+            <div><strong>Dining Verse</strong><span>Owner Portal</span></div>
+        </div>
+
+        <button class="theme-toggle" type="button" data-theme-toggle>☀ Light Mode</button>
+
+        <nav class="owner-nav" aria-label="Owner navigation">
+            <button class="owner-nav-item active" type="button" data-view="overview"><span>▣</span>Executive Overview</button>
+            <button class="owner-nav-item" type="button" data-view="restaurants"><span>⌂</span>Restaurants</button>
+            <button class="owner-nav-item" type="button" data-view="reports"><span>↗</span>Sales Reports</button>
+        </nav>
+
+        <div class="owner-sidebar-note">
+            <span class="owner-status-dot" id="sidebarStatusDot"></span>
+            <span id="sidebarStatusText">Connecting...</span>
+        </div>
+    </aside>
+
+    <div class="owner-main">
+        <header class="owner-topbar">
+            <div class="owner-title-row">
+                <button class="owner-mobile-menu" id="ownerMobileMenu" type="button" aria-label="Open navigation">☰</button>
+                <div><p class="owner-eyebrow" id="ownerViewEyebrow">GROUP PERFORMANCE</p><h1 id="ownerViewTitle">Executive Overview</h1></div>
+            </div>
+            <div class="owner-top-actions">
+                <span class="owner-connection"><i id="ownerConnectionDot"></i><span id="ownerConnectionText">Connecting...</span></span>
+                <button class="owner-secondary-button" id="ownerRefreshButton" type="button">Refresh</button>
+                <div class="owner-profile-wrap">
+                    <button class="owner-profile-button" id="ownerProfileButton" type="button" aria-expanded="false"><span id="ownerAvatar">O</span></button>
+                    <div class="owner-profile-menu" id="ownerProfileMenu">
+                        <strong id="ownerProfileName">Owner</strong>
+                        <small id="ownerProfileUsername">owner1</small>
+                        <div><span>Role</span><b id="ownerProfileRole">OWNER</b></div>
+                        <div><span>Scope</span><b>All Restaurants</b></div>
+                        <button id="ownerLogoutButton" type="button">Log Out</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="owner-workspace-wrap">
+            <section class="owner-workspace active" id="owner-view-overview">
+                <div class="owner-heading split">
+                    <div><p class="owner-eyebrow">ALL RESTAURANTS</p><h2>Business Overview</h2><p>Compare branch sales and customer-waiting performance from one owner account.</p></div>
+                    <div class="owner-period-control" data-period-group="overview">
+                        <button class="active" type="button" data-period="TODAY">Today</button>
+                        <button type="button" data-period="WEEK">Week</button>
+                        <button type="button" data-period="MONTH">Month</button>
+                    </div>
+                </div>
+
+                <div class="owner-metrics">
+                    <article><span>Total Sales</span><strong id="ownerTotalSales">0 MMK</strong></article>
+                    <article><span>Active Restaurants</span><strong id="ownerRestaurantCount">0</strong></article>
+                    <article><span>Paid Orders</span><strong id="ownerPaidOrders">0</strong></article>
+                    <article><span>Avg. Customer Wait</span><strong id="ownerAverageWait">0 min</strong></article>
+                    <article><span>Late Orders</span><strong id="ownerLateOrders">0</strong></article>
+                </div>
+
+                <article class="owner-panel">
+                    <div class="owner-panel-heading"><div><p class="owner-eyebrow">BRANCH COMPARISON</p><h3>Restaurant Performance</h3></div><button class="owner-text-button" type="button" data-goto="reports">Detailed reports</button></div>
+                    <div class="owner-table-scroll"><table><thead><tr><th>Restaurant</th><th>Sales</th><th>Paid Orders</th><th>Avg. Bill</th><th>Avg. Wait</th><th>Late Orders</th></tr></thead><tbody id="ownerComparisonTable"></tbody></table></div>
+                </article>
+            </section>
+
+            <section class="owner-workspace" id="owner-view-restaurants">
+                <div class="owner-heading split">
+                    <div><p class="owner-eyebrow">MULTI-BRANCH CONTROL</p><h2>Restaurants</h2><p>Add a new Dining Verse restaurant, assign its first manager, and keep historical branches without deleting them.</p></div>
+                    <button class="owner-primary-button" id="addRestaurantButton" type="button">+ Add Restaurant</button>
+                </div>
+                <div class="restaurant-grid" id="restaurantGrid"><div class="owner-empty">Loading restaurants...</div></div>
+            </section>
+
+            <section class="owner-workspace" id="owner-view-reports">
+                <div class="owner-heading split">
+                    <div><p class="owner-eyebrow">BRANCH SALES</p><h2>Restaurant Sales Report</h2><p>Select one restaurant and compare sales, orders, bill value, waiting time and late kitchen orders.</p></div>
+                    <div class="report-controls">
+                        <select id="reportRestaurantSelect" aria-label="Select restaurant"></select>
+                        <div class="owner-period-control" data-period-group="report">
+                            <button class="active" type="button" data-period="TODAY">Today</button>
+                            <button type="button" data-period="WEEK">Week</button>
+                            <button type="button" data-period="MONTH">Month</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="owner-metrics report-metrics">
+                    <article><span>Sales</span><strong id="reportSales">0 MMK</strong></article>
+                    <article><span>Paid Bills</span><strong id="reportBills">0</strong></article>
+                    <article><span>Paid Orders</span><strong id="reportOrders">0</strong></article>
+                    <article><span>Average Bill</span><strong id="reportAverageBill">0 MMK</strong></article>
+                    <article><span>Average Wait</span><strong id="reportAverageWait">0 min</strong></article>
+                    <article><span>Late Orders</span><strong id="reportLateOrders">0</strong></article>
+                </div>
+
+                <article class="owner-panel">
+                    <div class="owner-panel-heading"><div><p class="owner-eyebrow">SALES TREND</p><h3 id="reportTitle">Restaurant Sales</h3></div><span id="reportPeriodLabel">Today</span></div>
+                    <div class="owner-trend" id="ownerTrend"><div class="owner-empty">Choose a restaurant to view its report.</div></div>
+                </article>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div class="owner-sidebar-backdrop" id="ownerSidebarBackdrop"></div>
+
+<dialog class="owner-dialog" id="restaurantDialog">
+    <form id="restaurantForm">
+        <div class="owner-dialog-heading"><div><p class="owner-eyebrow">NEW BRANCH</p><h3>Add Restaurant</h3></div><button class="owner-icon-button" id="closeRestaurantDialog" type="button" aria-label="Close">×</button></div>
+        <div class="owner-form-grid">
+            <label>Restaurant Name<input id="restaurantName" type="text" maxlength="140" required placeholder="Dining Verse Mandalay"></label>
+            <label>Branch Code<input id="restaurantBranchCode" type="text" maxlength="30" required placeholder="MDY-01"></label>
+            <label class="full">Address<input id="restaurantAddress" type="text" maxlength="240" placeholder="78th Street, Mandalay"></label>
+            <label>Phone<input id="restaurantPhone" type="text" maxlength="60" placeholder="09xxxxxxxxx"></label>
+        </div>
+        <div class="owner-manager-box">
+            <p class="owner-eyebrow">OPTIONAL FIRST MANAGER</p>
+            <p>Leave all manager fields empty to create the restaurant without assigning a manager.</p>
+            <div class="owner-form-grid">
+                <label>Manager Full Name<input id="restaurantManagerName" type="text" maxlength="140"></label>
+                <label>Manager Username<input id="restaurantManagerUsername" type="text" maxlength="80"></label>
+                <label class="full">Temporary Password<input id="restaurantManagerPassword" type="password" minlength="6" autocomplete="new-password"></label>
+            </div>
+        </div>
+        <p class="owner-form-message" id="restaurantFormMessage"></p>
+        <div class="owner-dialog-actions"><button class="owner-secondary-button" id="cancelRestaurantButton" type="button">Cancel</button><button class="owner-primary-button" id="saveRestaurantButton" type="submit">Create Restaurant</button></div>
+    </form>
+</dialog>
+
+<div class="owner-toast" id="ownerToast" role="status" aria-live="polite"></div>
+<script src="theme.js?v=1"></script>
+<script src="owner.js?v=71"></script>
+</body>
+</html>

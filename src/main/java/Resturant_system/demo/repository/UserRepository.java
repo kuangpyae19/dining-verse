@@ -11,4 +11,7 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByUsername(String username);
     List<AppUser> findByRole(Role role);
+    List<AppUser> findByRestaurant_Id(Long restaurantId);
+    List<AppUser> findByRoleAndRestaurant_Id(Role role, Long restaurantId);
+    long countByRestaurant_Id(Long restaurantId);
 }

@@ -124,6 +124,9 @@ function bindEvents() {
     $("managerTablesTable").addEventListener("click", handleTableAction);
 
     $("paymentApplyButton").addEventListener("click", () => loadPayments(true));
+
+    $("addStaffButton").addEventListener("click", openStaffDialog);
+    $("saveStaffButton").addEventListener("click", saveStaff);
 }
 
 function setDefaultDates() {
@@ -463,6 +466,7 @@ function renderMenuItems() {
             <div class="catalog-body">
                 <div class="catalog-top"><h3>${escapeHtml(item.name)}</h3>${item.available ? '<span class="status-pill available">Available</span>' : '<span class="status-pill inactive">Hidden</span>'}</div>
                 <div class="catalog-price">${escapeHtml(money(item.price))}</div>
+                <div class="prep-time-badge">⏱ ~${Number(item.preparationMinutes || 10)} min</div>
                 <p class="catalog-description">${escapeHtml(item.description || "No description")}</p>
                 <span class="status-pill reserved">${escapeHtml(item.categoryName || "Unassigned")}</span>
                 <div class="catalog-actions">
@@ -481,6 +485,7 @@ function openMenuDialog(item = null) {
     $("menuDialogTitle").textContent = item ? "Edit Menu Item" : "Add Menu Item";
     $("menuItemName").value = item?.name || "";
     $("menuItemPrice").value = item?.price || "";
+    $("menuItemPrepMinutes").value = item?.preparationMinutes || 10;
     $("menuItemDescription").value = item?.description || "";
     $("menuItemCategory").value = item?.categoryId || state.categories[0]?.id || "";
     $("menuItemAvailable").value = String(item?.available ?? true);
@@ -508,6 +513,7 @@ async function saveMenuItem() {
             name: $("menuItemName").value.trim(),
             description: $("menuItemDescription").value.trim(),
             price: Number($("menuItemPrice").value),
+            preparationMinutes: Number($("menuItemPrepMinutes").value),
             categoryId: Number($("menuItemCategory").value),
             imageUrl,
             available: $("menuItemAvailable").value === "true"
@@ -661,6 +667,51 @@ async function loadStaffManagement(showLoading) {
     $("staffTable").innerHTML = state.staff.length ? state.staff.map((staff) => `
         <tr><td><strong>${escapeHtml(staff.fullName)}</strong></td><td>${escapeHtml(staff.username)}</td><td>${escapeHtml(staff.role)}</td><td>${staff.active ? '<span class="status-pill active">Active</span>' : '<span class="status-pill inactive">Disabled</span>'}</td><td>${staff.online ? '<span class="status-pill online">Online</span>' : '<span class="status-pill offline">Offline</span>'}</td><td>${escapeHtml(staff.lastSeenAt ? dateTime(staff.lastSeenAt) : "Never")}</td></tr>
     `).join("") : '<tr><td colspan="6" class="empty-row">No staff accounts found.</td></tr>';
+}
+
+function openStaffDialog() {
+    $("staffForm").reset();
+    $("staffRole").value = "WAITER";
+    $("staffFormMessage").textContent = "";
+    $("saveStaffButton").disabled = false;
+    $("staffDialog").showModal();
+    window.setTimeout(() => $("staffFullName").focus(), 0);
+}
+
+async function saveStaff() {
+    const form = $("staffForm");
+    const message = $("staffFormMessage");
+    message.textContent = "";
+
+    if (!form.reportValidity()) return;
+    if ($("staffPassword").value !== $("staffConfirmPassword").value) {
+        message.textContent = "Passwords do not match.";
+        $("staffConfirmPassword").focus();
+        return;
+    }
+
+    const payload = {
+        fullName: $("staffFullName").value.trim(),
+        username: $("staffUsername").value.trim(),
+        role: $("staffRole").value,
+        password: $("staffPassword").value
+    };
+
+    $("saveStaffButton").disabled = true;
+    message.textContent = "Creating staff account...";
+    try {
+        const created = await apiFetch(API.staff, {
+            method: "POST",
+            body: JSON.stringify(payload)
+        });
+        $("staffDialog").close();
+        showToast(`${created.fullName} (${created.role}) account created.`, "success");
+        await loadStaffManagement(false);
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        $("saveStaffButton").disabled = false;
+    }
 }
 
 function buildAnalyticsUrl(period, prefix) {

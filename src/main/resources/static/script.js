@@ -29,7 +29,8 @@ const dashboardByRole = {
     WAITER: "/waiter.html",
     CASHIER: "/cashier.html",
     KITCHEN: "/kitchen.html",
-    MANAGER: "/manager.html"
+    MANAGER: "/manager.html",
+    OWNER: "/owner.html"
 };
 
 /*

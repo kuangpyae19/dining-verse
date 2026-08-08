@@ -9,6 +9,8 @@ public record ProfileResponse(
         String role,
         boolean active,
         boolean online,
-        LocalDateTime lastSeenAt
+        LocalDateTime lastSeenAt,
+        Long restaurantId,
+        String restaurantName
 ) {
 }

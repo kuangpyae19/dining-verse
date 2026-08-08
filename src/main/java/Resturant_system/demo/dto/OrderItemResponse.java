@@ -8,6 +8,7 @@ public record OrderItemResponse(
         int quantity,
         BigDecimal unitPrice,
         BigDecimal subtotal,
-        String note
+        String note,
+        int preparationMinutes
 ) {
 }

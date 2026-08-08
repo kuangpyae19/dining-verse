@@ -7,6 +7,7 @@ import Resturant_system.demo.service.ManagerService;
 import Resturant_system.demo.service.MenuImageStorageService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -40,20 +41,26 @@ public class ManagerController {
     }
 
     @GetMapping("/summary")
-    public Map<String, Object> getSummary() {
-        return managerService.getSummary();
+    public Map<String, Object> getSummary(Authentication authentication) {
+        return managerService.getSummary(authentication.getName());
     }
 
     @GetMapping("/analytics")
     public SalesPeriodAnalyticsResponse getAnalytics(
             @RequestParam(defaultValue = "TODAY") String period,
             @RequestParam(required = false) String date,
-            @RequestParam(required = false) String month
+            @RequestParam(required = false) String month,
+            Authentication authentication
     ) {
         try {
             LocalDate selectedDate = date == null || date.isBlank() ? null : LocalDate.parse(date);
             YearMonth selectedMonth = month == null || month.isBlank() ? null : YearMonth.parse(month);
-            return analyticsService.getAnalytics(period, selectedDate, selectedMonth);
+            return analyticsService.getAnalytics(
+                    managerService.getRestaurantId(authentication.getName()),
+                    period,
+                    selectedDate,
+                    selectedMonth
+            );
         } catch (DateTimeParseException | IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
         }
@@ -61,44 +68,55 @@ public class ManagerController {
 
     @GetMapping("/sales/dashboard")
     public DailySalesDashboardResponse getDailySalesDashboard(
-            @RequestParam(required = false) String date
+            @RequestParam(required = false) String date,
+            Authentication authentication
     ) {
-        LocalDate selected = date == null || date.isBlank()
-                ? LocalDate.now()
-                : LocalDate.parse(date);
-        return managerService.getDailySalesDashboard(selected);
+        LocalDate selected = date == null || date.isBlank() ? LocalDate.now() : LocalDate.parse(date);
+        return managerService.getDailySalesDashboard(authentication.getName(), selected);
     }
 
     @GetMapping({"/payments", "/paid-orders"})
     public List<PaymentHistoryResponse> getPayments(
             @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to
+            @RequestParam(required = false) String to,
+            Authentication authentication
     ) {
         DateRange range = dateRange(from, to);
-        return managerService.getPayments(range.start(), range.end());
+        return managerService.getPayments(authentication.getName(), range.start(), range.end());
     }
 
     @GetMapping("/staff")
-    public List<StaffStatusResponse> getStaff() {
-        return managerService.getStaff();
+    public List<StaffStatusResponse> getStaff(Authentication authentication) {
+        return managerService.getStaff(authentication.getName());
+    }
+
+    @PostMapping("/staff")
+    @ResponseStatus(HttpStatus.CREATED)
+    public StaffStatusResponse createStaff(
+            @RequestBody CreateStaffRequest request,
+            Authentication authentication
+    ) {
+        return managerService.createStaff(authentication.getName(), request);
     }
 
     @GetMapping({"/performance/waiters", "/waiter-performance"})
     public List<WaiterPerformanceResponse> getWaiterPerformance(
             @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to
+            @RequestParam(required = false) String to,
+            Authentication authentication
     ) {
         DateRange range = dateRange(from, to);
-        return managerService.getWaiterPerformance(range.start(), range.end());
+        return managerService.getWaiterPerformance(authentication.getName(), range.start(), range.end());
     }
 
     @GetMapping("/performance/kitchen")
     public List<KitchenPerformanceResponse> getKitchenPerformance(
             @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to
+            @RequestParam(required = false) String to,
+            Authentication authentication
     ) {
         DateRange range = dateRange(from, to);
-        return managerService.getKitchenPerformance(range.start(), range.end());
+        return managerService.getKitchenPerformance(authentication.getName(), range.start(), range.end());
     }
 
     @GetMapping("/categories")
@@ -147,44 +165,53 @@ public class ManagerController {
     }
 
     @GetMapping("/tables")
-    public List<ManagerTableResponse> getTables() {
-        return catalogService.getTables();
+    public List<ManagerTableResponse> getTables(Authentication authentication) {
+        return catalogService.getTables(authentication.getName());
     }
 
     @PostMapping("/tables")
     @ResponseStatus(HttpStatus.CREATED)
-    public ManagerTableResponse createTable(@RequestBody ManagerTableRequest request) {
-        return catalogService.createTable(request);
+    public ManagerTableResponse createTable(
+            @RequestBody ManagerTableRequest request,
+            Authentication authentication
+    ) {
+        return catalogService.createTable(authentication.getName(), request);
     }
 
     @PutMapping("/tables/{id}")
     public ManagerTableResponse updateTable(
             @PathVariable Long id,
-            @RequestBody ManagerTableRequest request
+            @RequestBody ManagerTableRequest request,
+            Authentication authentication
     ) {
-        return catalogService.updateTable(id, request);
+        return catalogService.updateTable(authentication.getName(), id, request);
     }
 
     @PutMapping("/tables/{id}/active")
     public ManagerTableResponse setTableActive(
             @PathVariable Long id,
-            @RequestBody ActiveRequest request
+            @RequestBody ActiveRequest request,
+            Authentication authentication
     ) {
         if (request == null || request.active() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Active value is required.");
         }
-        return catalogService.setTableActive(id, request.active());
+        return catalogService.setTableActive(authentication.getName(), id, request.active());
     }
 
     @DeleteMapping("/tables/{id}")
-    public ManagerTableResponse hideTable(@PathVariable Long id) {
-        return catalogService.hideTable(id);
+    public ManagerTableResponse hideTable(@PathVariable Long id, Authentication authentication) {
+        return catalogService.hideTable(authentication.getName(), id);
     }
 
     @GetMapping("/reports/daily")
-    public Map<String, Object> getDailySales(@RequestParam(required = false) String date) {
+    public Map<String, Object> getDailySales(
+            @RequestParam(required = false) String date,
+            Authentication authentication
+    ) {
         LocalDate selected = date == null || date.isBlank() ? LocalDate.now() : LocalDate.parse(date);
         return managerService.getSalesReport(
+                authentication.getName(),
                 selected.atStartOfDay(),
                 selected.plusDays(1).atStartOfDay(),
                 "DAILY"
@@ -194,7 +221,8 @@ public class ManagerController {
     @GetMapping("/reports/monthly")
     public Map<String, Object> getMonthlySales(
             @RequestParam(required = false) Integer year,
-            @RequestParam(required = false) Integer month
+            @RequestParam(required = false) Integer month,
+            Authentication authentication
     ) {
         LocalDate today = LocalDate.now();
         LocalDate start = LocalDate.of(
@@ -203,6 +231,7 @@ public class ManagerController {
                 1
         );
         return managerService.getSalesReport(
+                authentication.getName(),
                 start.atStartOfDay(),
                 start.plusMonths(1).atStartOfDay(),
                 "MONTHLY"
@@ -210,10 +239,14 @@ public class ManagerController {
     }
 
     @GetMapping("/reports/yearly")
-    public Map<String, Object> getYearlySales(@RequestParam(required = false) Integer year) {
+    public Map<String, Object> getYearlySales(
+            @RequestParam(required = false) Integer year,
+            Authentication authentication
+    ) {
         int selectedYear = year == null ? LocalDate.now().getYear() : year;
         LocalDate start = LocalDate.of(selectedYear, 1, 1);
         return managerService.getSalesReport(
+                authentication.getName(),
                 start.atStartOfDay(),
                 start.plusYears(1).atStartOfDay(),
                 "YEARLY"
@@ -221,12 +254,8 @@ public class ManagerController {
     }
 
     private DateRange dateRange(String from, String to) {
-        LocalDate fromDate = from == null || from.isBlank()
-                ? LocalDate.now().minusDays(30)
-                : LocalDate.parse(from);
-        LocalDate toDate = to == null || to.isBlank()
-                ? LocalDate.now()
-                : LocalDate.parse(to);
+        LocalDate fromDate = from == null || from.isBlank() ? LocalDate.now().minusDays(30) : LocalDate.parse(from);
+        LocalDate toDate = to == null || to.isBlank() ? LocalDate.now() : LocalDate.parse(to);
         return new DateRange(fromDate.atStartOfDay(), toDate.plusDays(1).atStartOfDay());
     }
 

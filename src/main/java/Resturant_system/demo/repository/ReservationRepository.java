@@ -21,6 +21,15 @@ public interface ReservationRepository
             LocalDateTime reservationAt
     );
 
+
+    @EntityGraph(attributePaths = "restaurantTable")
+    List<Reservation>
+    findByRestaurantTable_Restaurant_IdAndStatusAndReservationAtAfterOrderByReservationAtAsc(
+            Long restaurantId,
+            ReservationStatus status,
+            LocalDateTime reservationAt
+    );
+
     @Query("""
         SELECT CASE WHEN COUNT(r) > 0
                     THEN true

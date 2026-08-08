@@ -48,7 +48,9 @@ public class StaffPresenceService {
                 user.getRole().name(),
                 user.isActive(),
                 isOnline(user, now),
-                user.getLastSeenAt()
+                user.getLastSeenAt(),
+                user.getRestaurant() == null ? null : user.getRestaurant().getId(),
+                user.getRestaurant() == null ? "All Restaurants" : user.getRestaurant().getName()
         );
     }
 

@@ -969,3 +969,35 @@ button {
 .profile-details small b {
     color: var(--accent, #e5ba55);
 }
+
+/* Dish preparation ETA and customer waiting timer */
+.item-prep-time {
+    display: block;
+    margin-top: 4px;
+    color: var(--primary);
+    font-size: .67rem;
+    font-weight: 800;
+}
+.kitchen-timing {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(120px, auto);
+    gap: 8px;
+    align-items: center;
+    margin: 12px 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: rgba(229,186,85,.04);
+    font-size: .68rem;
+}
+.kitchen-timing span { color: var(--text-light); }
+.kitchen-timing span b { display: block; margin-bottom: 3px; color: var(--text-muted); font-size: .6rem; text-transform: uppercase; }
+.kitchen-timing strong { color: var(--primary); text-align: right; font-size: .7rem; }
+.kitchen-timing.late { border-color: rgba(255,107,107,.55); background: rgba(255,107,107,.08); }
+.kitchen-timing.late strong { color: var(--urgent); }
+.kitchen-timing.due { border-color: rgba(229,186,85,.55); background: rgba(229,186,85,.09); }
+.order-card.due-soon { border-color: rgba(229,186,85,.7); }
+@media (max-width: 900px) {
+    .kitchen-timing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kitchen-timing strong { text-align: left; }
+}

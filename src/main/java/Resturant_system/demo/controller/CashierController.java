@@ -18,8 +18,8 @@ public class CashierController {
     }
 
     @GetMapping("/orders")
-    public List<TableBillResponse> getUnpaidTableBills() {
-        return orderService.getCashierTableBills();
+    public List<TableBillResponse> getUnpaidTableBills(Authentication authentication) {
+        return orderService.getCashierTableBills(authentication.getName());
     }
 
     @PostMapping("/tables/{tableId}/pay")

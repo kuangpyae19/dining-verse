@@ -1,0 +1,146 @@
+/* Shared Dining Verse theme toggle and light-mode overrides. */
+.theme-toggle {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border: 1px solid var(--gold, var(--primary, var(--accent, #e5ba55)));
+    border-radius: 11px;
+    color: var(--gold, var(--primary, var(--accent, #e5ba55)));
+    background: rgba(229, 186, 85, .07);
+    cursor: pointer;
+    font: inherit;
+    font-size: .72rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.theme-toggle:hover { background: rgba(229, 186, 85, .14); }
+.sidebar .theme-toggle,
+.manager-sidebar .theme-toggle,
+.owner-sidebar .theme-toggle {
+    width: 100%;
+    margin: 0 0 16px;
+}
+.login-theme-toggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 5;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+    --background-dark: #f4f0e4;
+    --background-middle: #e9e1cb;
+    --background: #f5f1e7;
+    --background-soft: #eee8da;
+    --bg: #f5f1e7;
+    --bg-canvas: #f5f1e7;
+    --card-background: rgba(255, 253, 247, .97);
+    --surface: #fffdf7;
+    --surface-soft: #f7f1e3;
+    --surface-light: #f0e6cf;
+    --surface-2: #f7f1e3;
+    --surface-3: #efe4cd;
+    --bg-card: #fffdf7;
+    --color-black: #fffdf7;
+    --white: #252216;
+    --color-white: #252216;
+    --text-light: #4f4939;
+    --text-dark: #252216;
+    --text-muted: #7c7463;
+    --muted: #7c7463;
+    --input-background: #fffdf7;
+    --input-border: #b8a878;
+    --border: rgba(128, 100, 31, .22);
+    --glass-border: rgba(128, 100, 31, .25);
+    --border-strong: rgba(128, 100, 31, .42);
+    --owner-bg: #f5f1e7;
+    --owner-surface: #fffdf7;
+    --owner-surface-2: #f7f1e3;
+    --owner-white: #252216;
+    --owner-muted: #7c7463;
+    --owner-border: rgba(128, 100, 31, .22);
+    --owner-border-strong: rgba(128, 100, 31, .42);
+}
+
+html[data-theme="light"] body {
+    color: var(--white, #252216) !important;
+    background-color: #f5f1e7 !important;
+}
+html[data-theme="light"] .page-shell {
+    background:
+        radial-gradient(circle at 15% 20%, rgba(215,173,92,.15), transparent 35%),
+        radial-gradient(circle at 90% 80%, rgba(42,130,103,.10), transparent 40%),
+        linear-gradient(135deg, #f8f5ec, #e9e1cb) !important;
+}
+html[data-theme="light"] .login-card,
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .manager-sidebar,
+html[data-theme="light"] .owner-sidebar,
+html[data-theme="light"] .kds-header,
+html[data-theme="light"] .cashier-navbar,
+html[data-theme="light"] .manager-topbar,
+html[data-theme="light"] .owner-topbar,
+html[data-theme="light"] .ticket-panel,
+html[data-theme="light"] .profile-menu,
+html[data-theme="light"] .waiter-profile-menu,
+html[data-theme="light"] .profile-dropdown-menu {
+    background-color: rgba(255, 253, 247, .97) !important;
+    color: #252216 !important;
+    box-shadow: 0 12px 30px rgba(77, 60, 26, .10) !important;
+}
+html[data-theme="light"] .manager-topbar,
+html[data-theme="light"] .owner-topbar,
+html[data-theme="light"] .kds-header {
+    background: rgba(255, 253, 247, .96) !important;
+}
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .manager-sidebar,
+html[data-theme="light"] .owner-sidebar {
+    background: rgba(248, 245, 235, .98) !important;
+}
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+    color: #252216 !important;
+    background-color: #fffdf7 !important;
+}
+html[data-theme="light"] option { color: #252216; background: #fffdf7; }
+html[data-theme="light"] .metric-card,
+html[data-theme="light"] .panel,
+html[data-theme="light"] .quick-card,
+html[data-theme="light"] .catalog-card,
+html[data-theme="light"] .order-card,
+html[data-theme="light"] .table-card,
+html[data-theme="light"] .menu-card,
+html[data-theme="light"] .reservation-card,
+html[data-theme="light"] .bill-card,
+html[data-theme="light"] .cashier-card,
+html[data-theme="light"] .restaurant-card,
+html[data-theme="light"] .owner-panel {
+    background-color: #fffdf7 !important;
+    color: #252216 !important;
+}
+html[data-theme="light"] .management-dialog,
+html[data-theme="light"] .owner-dialog {
+    color: #252216;
+    background: #fffdf7;
+}
+html[data-theme="light"] .management-dialog::backdrop,
+html[data-theme="light"] .owner-dialog::backdrop { background: rgba(45, 39, 22, .38); }
+html[data-theme="light"] .cashier-pane,
+html[data-theme="light"] .main-content,
+html[data-theme="light"] .manager-main,
+html[data-theme="light"] .owner-main {
+    background-color: transparent !important;
+}
+html[data-theme="light"] .text-white,
+html[data-theme="light"] .text-light { color: #252216 !important; }
+html[data-theme="light"] .bg-dark { background-color: #fffdf7 !important; }
+
+@media (max-width: 720px) {
+    .login-theme-toggle { top: 12px; right: 12px; min-height: 36px; padding: 7px 10px; }
+}

@@ -35,6 +35,7 @@ public class ManagerAnalyticsService {
 
     @Transactional(readOnly = true)
     public SalesPeriodAnalyticsResponse getAnalytics(
+            Long restaurantId,
             String period,
             LocalDate selectedDate,
             YearMonth selectedMonth
@@ -48,7 +49,8 @@ public class ManagerAnalyticsService {
 
         LocalDateTime start = range.startDate().atStartOfDay();
         LocalDateTime endExclusive = range.endDateInclusive().plusDays(1).atStartOfDay();
-        List<Payment> payments = paymentRepository.findByPaidAtBetweenOrderByPaidAtDesc(start, endExclusive);
+        List<Payment> payments = paymentRepository
+                .findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(restaurantId, start, endExclusive);
 
         BigDecimal totalSales = payments.stream()
                 .map(payment -> safeMoney(payment.getAmount()))

@@ -28,11 +28,8 @@ public class SecurityConfig {
             CustomUserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder
     ) {
-        DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider(userDetailsService);
-
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
-
         return new ProviderManager(List.of(provider));
     }
 
@@ -46,78 +43,30 @@ public class SecurityConfig {
             HttpSecurity http,
             SecurityContextRepository securityContextRepository
     ) throws Exception {
-
         http
-                // Simplifies the first school-project version.
-                // Re-enable CSRF protection before production deployment.
                 .csrf(csrf -> csrf.disable())
-
-                .securityContext(context ->
-                        context.securityContextRepository(
-                                securityContextRepository
-                        )
-                )
-
+                .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(authorize -> authorize
-
-                        // Public login files
                         .requestMatchers(
-                                "/",
-                                "/health",
-                                "/index.html",
-                                "/style.css",
-                                "/script.js",
-                                "/background.svg",
-                                "/dashboard.css",
-                                "/favicon.ico",
-                                "/error",
-                                "/api/auth/login"
+                                "/", "/index.html", "/style.css", "/script.js", "/theme.css", "/theme.js",
+                                "/background.svg", "/favicon.ico", "/error", "/health", "/api/auth/login"
                         ).permitAll()
-
-                        // Role-protected pages
-                        .requestMatchers("/waiter.html")
-                        .hasRole("WAITER")
-
-                        .requestMatchers("/cashier.html")
-                        .hasRole("CASHIER")
-
-                        .requestMatchers("/kitchen.html")
-                        .hasRole("KITCHEN")
-
-                        .requestMatchers("/manager.html")
-                        .hasRole("MANAGER")
-
-                        .requestMatchers("/api/auth/logout")
-                        .authenticated()
-
-                        .requestMatchers("/api/waiter/**")
-                        .hasRole("WAITER")
-
-                        .requestMatchers("/api/kitchen/**")
-                        .hasRole("KITCHEN")
-
-                        .requestMatchers("/api/cashier/**")
-                        .hasRole("CASHIER")
-
-                        .requestMatchers("/api/manager/**")
-                        .hasRole("MANAGER")
-
-                        .requestMatchers("/api/cashier/reservations/**", "/api/cashier/tables/**")
-                        .hasRole("CASHIER")
-
-                        .requestMatchers("/api/waiter/reservations/**", "/api/waiter/tables/**")
-                        .hasRole("WAITER")
-
-                        // All other requests require login
-                        .anyRequest()
-                        .authenticated()
+                        .requestMatchers("/waiter.html").hasRole("WAITER")
+                        .requestMatchers("/cashier.html").hasRole("CASHIER")
+                        .requestMatchers("/kitchen.html").hasRole("KITCHEN")
+                        .requestMatchers("/manager.html").hasRole("MANAGER")
+                        .requestMatchers("/owner.html").hasRole("OWNER")
+                        .requestMatchers("/api/auth/logout").authenticated()
+                        .requestMatchers("/api/waiter/**").hasRole("WAITER")
+                        .requestMatchers("/api/kitchen/**").hasRole("KITCHEN")
+                        .requestMatchers("/api/cashier/**").hasRole("CASHIER")
+                        .requestMatchers("/api/manager/**").hasRole("MANAGER")
+                        .requestMatchers("/api/owner/**").hasRole("OWNER")
+                        .anyRequest().authenticated()
                 )
-
-                // We are using our own JSON login endpoint.
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .logout(logout -> logout.disable());
-
         return http.build();
     }
 }

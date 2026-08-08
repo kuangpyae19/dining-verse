@@ -11,21 +11,9 @@ public class UploadedResourceConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String configuredDirectory = System.getenv().getOrDefault(
-                "MENU_UPLOAD_DIRECTORY",
-                Path.of("uploads", "menu-images").toString()
-        );
-
-        Path menuImageDirectory = Path.of(configuredDirectory)
-                .toAbsolutePath()
-                .normalize();
-
-        String resourceLocation = menuImageDirectory.toUri().toString();
-        if (!resourceLocation.endsWith("/")) {
-            resourceLocation += "/";
-        }
-
+        String configured = System.getenv().getOrDefault("MENU_UPLOAD_DIRECTORY", "uploads/menu-images");
+        Path menuDirectory = Path.of(configured).toAbsolutePath().normalize();
         registry.addResourceHandler("/uploads/menu-images/**")
-                .addResourceLocations(resourceLocation);
+                .addResourceLocations(menuDirectory.toUri().toString());
     }
 }

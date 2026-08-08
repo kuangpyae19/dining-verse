@@ -22,8 +22,8 @@ public class KitchenController {
     }
 
     @GetMapping("/orders")
-    public List<OrderResponse> getOrders() {
-        return orderService.getKitchenOrderResponses();
+    public List<OrderResponse> getOrders(Authentication authentication) {
+        return orderService.getKitchenOrderResponses(authentication.getName());
     }
 
     @PutMapping("/orders/{id}/status")

@@ -6,6 +6,8 @@ import java.util.List;
 
 public record OrderResponse(
         Long orderId,
+        Long restaurantId,
+        String restaurantName,
         Long tableId,
         String tableNumber,
         Long waiterId,
@@ -15,6 +17,8 @@ public record OrderResponse(
         String paymentStatus,
         BigDecimal totalAmount,
         LocalDateTime createdAt,
+        int estimatedPrepMinutes,
+        LocalDateTime estimatedReadyAt,
         LocalDateTime readyAt,
         LocalDateTime servedAt,
         LocalDateTime paidAt,

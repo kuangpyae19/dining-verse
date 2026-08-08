@@ -24,9 +24,9 @@ public class CashierReservationController {
     }
 
     @GetMapping
-    public List<CashierReservationResponse> list() {
+    public List<CashierReservationResponse> list(Authentication authentication) {
         return reservationService
-                .getCashierReservations();
+                .getCashierReservations(authentication.getName());
     }
 
     @PostMapping
@@ -44,29 +44,35 @@ public class CashierReservationController {
     @PutMapping("/{reservationId}")
     public CashierReservationResponse update(
             @PathVariable Long reservationId,
-            @RequestBody ReservationRequest request
+            @RequestBody ReservationRequest request,
+            Authentication authentication
     ) {
         return reservationService.update(
                 reservationId,
-                request
+                request,
+                authentication.getName()
         );
     }
 
     @PutMapping("/{reservationId}/cancel")
     public CashierReservationResponse cancel(
-            @PathVariable Long reservationId
+            @PathVariable Long reservationId,
+            Authentication authentication
     ) {
         return reservationService.cancel(
-                reservationId
+                reservationId,
+                authentication.getName()
         );
     }
 
     @PutMapping("/{reservationId}/check-in")
     public CashierReservationResponse checkIn(
-            @PathVariable Long reservationId
+            @PathVariable Long reservationId,
+            Authentication authentication
     ) {
         return reservationService.checkIn(
-                reservationId
+                reservationId,
+                authentication.getName()
         );
     }
 }

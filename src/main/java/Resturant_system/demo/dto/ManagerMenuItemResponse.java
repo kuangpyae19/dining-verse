@@ -10,6 +10,7 @@ public record ManagerMenuItemResponse(
         Long categoryId,
         String categoryName,
         boolean available,
-        String imageUrl
+        String imageUrl,
+        int preparationMinutes
 ) {
 }

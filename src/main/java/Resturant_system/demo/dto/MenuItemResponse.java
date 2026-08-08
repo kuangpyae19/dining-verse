@@ -9,6 +9,7 @@ public record MenuItemResponse(
         BigDecimal price,
         String category,
         boolean available,
-        String imageUrl
+        String imageUrl,
+        int preparationMinutes
 ) {
 }

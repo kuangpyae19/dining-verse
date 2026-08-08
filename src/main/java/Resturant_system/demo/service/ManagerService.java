@@ -5,8 +5,11 @@ import Resturant_system.demo.entity.*;
 import Resturant_system.demo.repository.OrderRepository;
 import Resturant_system.demo.repository.PaymentRepository;
 import Resturant_system.demo.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -21,79 +24,128 @@ public class ManagerService {
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
     private final StaffPresenceService presenceService;
+    private final PasswordEncoder passwordEncoder;
     private final SalesAnalytics salesAnalytics = new SalesAnalytics();
 
     public ManagerService(
             OrderRepository orderRepository,
             PaymentRepository paymentRepository,
             UserRepository userRepository,
-            StaffPresenceService presenceService
+            StaffPresenceService presenceService,
+            PasswordEncoder passwordEncoder
     ) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.userRepository = userRepository;
         this.presenceService = presenceService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> getSummary() {
+    public Map<String, Object> getSummary(String managerUsername) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
         LocalDateTime start = LocalDate.now().atStartOfDay();
         LocalDateTime end = start.plusDays(1);
-        List<Payment> payments = paymentRepository.findByPaidAtBetweenOrderByPaidAtDesc(start, end);
-        BigDecimal totalSales = payments.stream()
-                .map(Payment::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        long paidBillCount = payments.stream()
-                .map(this::billReference)
-                .distinct()
-                .count();
+        List<Payment> payments = paymentRepository
+                .findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(restaurant.getId(), start, end);
+        BigDecimal totalSales = payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long paidBillCount = payments.stream().map(this::billReference).distinct().count();
 
         LocalDateTime now = LocalDateTime.now();
-        List<AppUser> allUsers = userRepository.findAll();
-        long onlineStaff = allUsers.stream()
-                .filter(user -> presenceService.isOnline(user, now))
-                .count();
+        List<AppUser> users = userRepository.findByRestaurant_Id(restaurant.getId());
+        long onlineStaff = users.stream().filter(user -> presenceService.isOnline(user, now)).count();
 
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("restaurantId", restaurant.getId());
+        result.put("restaurantName", restaurant.getName());
         result.put("todaySales", totalSales);
         result.put("paidBillCount", paidBillCount);
         result.put("paymentRecordCount", payments.size());
-        result.put("unpaidOrderCount", orderRepository.countByPaymentStatus(PaymentStatus.UNPAID));
+        result.put("unpaidOrderCount", orderRepository.countByRestaurant_IdAndPaymentStatus(restaurant.getId(), PaymentStatus.UNPAID));
         result.put("onlineStaffCount", onlineStaff);
-        result.put("activeStaffCount", allUsers.stream().filter(AppUser::isActive).count());
+        result.put("activeStaffCount", users.stream().filter(AppUser::isActive).count());
         return result;
     }
 
     @Transactional(readOnly = true)
-    public DailySalesDashboardResponse getDailySalesDashboard(LocalDate selectedDate) {
+    public DailySalesDashboardResponse getDailySalesDashboard(String managerUsername, LocalDate selectedDate) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
         LocalDate date = selectedDate == null ? LocalDate.now() : selectedDate;
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = start.plusDays(1);
-
         List<SalesAnalytics.PaidOrderSnapshot> snapshots = paymentRepository
-                .findByPaidAtBetweenOrderByPaidAtDesc(start, end)
+                .findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(restaurant.getId(), start, end)
                 .stream()
                 .map(this::toPaidOrderSnapshot)
                 .toList();
-
         return salesAnalytics.summarize(date, snapshots);
     }
 
     @Transactional(readOnly = true)
-    public List<PaymentHistoryResponse> getPayments(LocalDateTime start, LocalDateTime end) {
-        return paymentRepository.findByPaidAtBetweenOrderByPaidAtDesc(start, end)
-                .stream()
-                .map(this::toPaymentResponse)
-                .toList();
+    public List<PaymentHistoryResponse> getPayments(String managerUsername, LocalDateTime start, LocalDateTime end) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        return paymentRepository.findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(restaurant.getId(), start, end)
+                .stream().map(this::toPaymentResponse).toList();
+    }
+
+    @Transactional
+    public StaffStatusResponse createStaff(String managerUsername, CreateStaffRequest request) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Staff account details are required.");
+        }
+
+        String fullName = request.fullName() == null ? "" : request.fullName().trim();
+        String username = request.username() == null ? "" : request.username().trim();
+        String password = request.password() == null ? "" : request.password();
+
+        if (fullName.length() < 2 || fullName.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Full name must be between 2 and 100 characters.");
+        }
+        if (!username.matches("[A-Za-z0-9._-]{3,50}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must be 3-50 characters and use only letters, numbers, dot, underscore or hyphen.");
+        }
+        if (password.length() < 6 || password.length() > 72) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be between 6 and 72 characters.");
+        }
+
+        final Role role;
+        try {
+            role = ManagerStaffRolePolicy.requireCreatable(request.role());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
+
+        if (userRepository.findByUsername(username).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This username already exists.");
+        }
+
+        AppUser saved = userRepository.save(new AppUser(
+                username,
+                passwordEncoder.encode(password),
+                fullName,
+                role,
+                true,
+                restaurant
+        ));
+
+        return new StaffStatusResponse(
+                saved.getId(),
+                saved.getUsername(),
+                saved.getFullName(),
+                saved.getRole().name(),
+                saved.isActive(),
+                false,
+                saved.getLastSeenAt()
+        );
     }
 
     @Transactional(readOnly = true)
-    public List<StaffStatusResponse> getStaff() {
+    public List<StaffStatusResponse> getStaff(String managerUsername) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
         LocalDateTime now = LocalDateTime.now();
-        return userRepository.findAll().stream()
-                .sorted(Comparator.comparing((AppUser user) -> user.getRole().name())
-                        .thenComparing(AppUser::getFullName))
+        return userRepository.findByRestaurant_Id(restaurant.getId()).stream()
+                .sorted(Comparator.comparing((AppUser user) -> user.getRole().name()).thenComparing(AppUser::getFullName))
                 .map(user -> new StaffStatusResponse(
                         user.getId(),
                         user.getUsername(),
@@ -108,36 +160,27 @@ public class ManagerService {
 
     @Transactional(readOnly = true)
     public List<WaiterPerformanceResponse> getWaiterPerformance(
+            String managerUsername,
             LocalDateTime start,
             LocalDateTime end
     ) {
-        List<AppUser> waiters = userRepository.findByRole(Role.WAITER);
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        List<AppUser> waiters = userRepository.findByRoleAndRestaurant_Id(Role.WAITER, restaurant.getId());
         List<CustomerOrder> createdOrders = orderRepository
-                .findByCreatedAtBetweenOrderByCreatedAtDesc(start, end);
+                .findByRestaurant_IdAndCreatedAtBetweenOrderByCreatedAtDesc(restaurant.getId(), start, end);
         List<Payment> payments = paymentRepository
-                .findByPaidAtBetweenOrderByPaidAtDesc(start, end);
+                .findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(restaurant.getId(), start, end);
 
-        Map<Long, Long> points = createdOrders.stream()
-                .collect(Collectors.groupingBy(
-                        order -> order.getWaiter().getId(),
-                        Collectors.counting()
-                ));
-
-        Map<Long, BigDecimal> paidSales = payments.stream()
-                .collect(Collectors.groupingBy(
-                        payment -> payment.getOrder().getWaiter().getId(),
-                        Collectors.reducing(
-                                BigDecimal.ZERO,
-                                Payment::getAmount,
-                                BigDecimal::add
-                        )
-                ));
+        Map<Long, Long> points = createdOrders.stream().collect(Collectors.groupingBy(
+                order -> order.getWaiter().getId(), Collectors.counting()));
+        Map<Long, BigDecimal> paidSales = payments.stream().collect(Collectors.groupingBy(
+                payment -> payment.getOrder().getWaiter().getId(),
+                Collectors.reducing(BigDecimal.ZERO, Payment::getAmount, BigDecimal::add)
+        ));
 
         return waiters.stream()
                 .map(waiter -> new WaiterPerformanceResponse(
-                        waiter.getId(),
-                        waiter.getUsername(),
-                        waiter.getFullName(),
+                        waiter.getId(), waiter.getUsername(), waiter.getFullName(),
                         points.getOrDefault(waiter.getId(), 0L),
                         paidSales.getOrDefault(waiter.getId(), BigDecimal.ZERO)
                 ))
@@ -147,24 +190,21 @@ public class ManagerService {
 
     @Transactional(readOnly = true)
     public List<KitchenPerformanceResponse> getKitchenPerformance(
+            String managerUsername,
             LocalDateTime start,
             LocalDateTime end
     ) {
-        List<AppUser> kitchenStaff = userRepository.findByRole(Role.KITCHEN);
-        Map<Long, Long> points = orderRepository.findByReadyAtBetweenOrderByReadyAtDesc(start, end)
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        List<AppUser> kitchenStaff = userRepository.findByRoleAndRestaurant_Id(Role.KITCHEN, restaurant.getId());
+        Map<Long, Long> points = orderRepository
+                .findByRestaurant_IdAndReadyAtBetweenOrderByReadyAtDesc(restaurant.getId(), start, end)
                 .stream()
                 .filter(order -> order.getPreparedBy() != null)
-                .collect(Collectors.groupingBy(
-                        order -> order.getPreparedBy().getId(),
-                        Collectors.counting()
-                ));
+                .collect(Collectors.groupingBy(order -> order.getPreparedBy().getId(), Collectors.counting()));
 
         return kitchenStaff.stream()
                 .map(user -> new KitchenPerformanceResponse(
-                        user.getId(),
-                        user.getUsername(),
-                        user.getFullName(),
-                        points.getOrDefault(user.getId(), 0L)
+                        user.getId(), user.getUsername(), user.getFullName(), points.getOrDefault(user.getId(), 0L)
                 ))
                 .sorted(Comparator.comparingLong(KitchenPerformanceResponse::creditPoints).reversed())
                 .toList();
@@ -172,21 +212,20 @@ public class ManagerService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> getSalesReport(
+            String managerUsername,
             LocalDateTime start,
             LocalDateTime end,
             String reportType
     ) {
-        List<Payment> payments = paymentRepository.findByPaidAtBetweenOrderByPaidAtDesc(start, end);
-        BigDecimal totalSales = payments.stream()
-                .map(Payment::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        long paidBillCount = payments.stream()
-                .map(this::billReference)
-                .distinct()
-                .count();
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        List<Payment> payments = paymentRepository
+                .findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(restaurant.getId(), start, end);
+        BigDecimal totalSales = payments.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long paidBillCount = payments.stream().map(this::billReference).distinct().count();
 
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("restaurantId", restaurant.getId());
+        result.put("restaurantName", restaurant.getName());
         result.put("reportType", reportType);
         result.put("start", start);
         result.put("end", end);
@@ -197,9 +236,22 @@ public class ManagerService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    public Long getRestaurantId(String username) {
+        return requiredRestaurant(username).getId();
+    }
+
+    private Restaurant requiredRestaurant(String username) {
+        AppUser manager = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Manager account was not found."));
+        if (manager.getRestaurant() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This manager is not assigned to a restaurant.");
+        }
+        return manager.getRestaurant();
+    }
+
     private SalesAnalytics.PaidOrderSnapshot toPaidOrderSnapshot(Payment payment) {
         CustomerOrder order = payment.getOrder();
-
         List<SalesAnalytics.CategorySubtotal> categorySubtotals = order.getItems().stream()
                 .map(item -> {
                     String category = "Other";
@@ -207,9 +259,7 @@ public class ManagerService {
                         category = item.getMenuItem().getCategory().getName();
                     }
                     return new SalesAnalytics.CategorySubtotal(category, item.getSubtotal());
-                })
-                .toList();
-
+                }).toList();
         List<SalesAnalytics.ItemSubtotal> itemSubtotals = order.getItems().stream()
                 .map(item -> {
                     String itemName = item.getMenuItem() != null ? item.getMenuItem().getName() : "Unknown Item";
@@ -218,38 +268,24 @@ public class ManagerService {
                         category = item.getMenuItem().getCategory().getName();
                     }
                     return new SalesAnalytics.ItemSubtotal(itemName, category, item.getQuantity(), item.getSubtotal());
-                })
-                .toList();
-
+                }).toList();
         return new SalesAnalytics.PaidOrderSnapshot(
-                payment.getPaidAt(),
-                billReference(payment),
-                payment.getAmount(),
-                categorySubtotals,
-                itemSubtotals
+                payment.getPaidAt(), billReference(payment), payment.getAmount(), categorySubtotals, itemSubtotals
         );
     }
 
     private String billReference(Payment payment) {
         return payment.getBatchReference() == null || payment.getBatchReference().isBlank()
-                ? "PAYMENT-" + payment.getId()
-                : payment.getBatchReference();
+                ? "PAYMENT-" + payment.getId() : payment.getBatchReference();
     }
 
     private PaymentHistoryResponse toPaymentResponse(Payment payment) {
         CustomerOrder order = payment.getOrder();
         return new PaymentHistoryResponse(
-                payment.getId(),
-                order.getId(),
-                order.getRestaurantTable().getId(),
-                order.getRestaurantTable().getTableNumber(),
-                payment.getCashier().getFullName(),
-                payment.getCashier().getUsername(),
-                order.getWaiter().getFullName(),
-                payment.getAmount(),
-                payment.getPaymentMethod().name(),
-                payment.getBatchReference(),
-                payment.getPaidAt()
+                payment.getId(), order.getId(), order.getRestaurantTable().getId(),
+                order.getRestaurantTable().getTableNumber(), payment.getCashier().getFullName(),
+                payment.getCashier().getUsername(), order.getWaiter().getFullName(), payment.getAmount(),
+                payment.getPaymentMethod().name(), payment.getBatchReference(), payment.getPaidAt()
         );
     }
 }

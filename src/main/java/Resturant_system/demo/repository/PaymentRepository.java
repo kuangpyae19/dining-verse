@@ -11,6 +11,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @EntityGraph(attributePaths = {
             "order",
+            "order.restaurant",
             "order.restaurantTable",
             "order.waiter",
             "order.items",
@@ -18,7 +19,20 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             "order.items.menuItem.category",
             "cashier"
     })
-    List<Payment> findByPaidAtBetweenOrderByPaidAtDesc(
+    List<Payment> findByPaidAtBetweenOrderByPaidAtDesc(LocalDateTime start, LocalDateTime end);
+
+    @EntityGraph(attributePaths = {
+            "order",
+            "order.restaurant",
+            "order.restaurantTable",
+            "order.waiter",
+            "order.items",
+            "order.items.menuItem",
+            "order.items.menuItem.category",
+            "cashier"
+    })
+    List<Payment> findByOrder_Restaurant_IdAndPaidAtBetweenOrderByPaidAtDesc(
+            Long restaurantId,
             LocalDateTime start,
             LocalDateTime end
     );

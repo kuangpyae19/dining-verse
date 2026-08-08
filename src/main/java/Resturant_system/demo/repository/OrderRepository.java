@@ -16,21 +16,33 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
 
     @EntityGraph(attributePaths = {
-            "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
     })
-    List<CustomerOrder> findByOrderStatusInOrderByCreatedAtAsc(
+    List<CustomerOrder> findByOrderStatusInOrderByCreatedAtAsc(Collection<OrderStatus> statuses);
+
+    @EntityGraph(attributePaths = {
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+    })
+    List<CustomerOrder> findByRestaurant_IdAndOrderStatusInOrderByCreatedAtAsc(
+            Long restaurantId,
             Collection<OrderStatus> statuses
     );
 
     @EntityGraph(attributePaths = {
-            "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
     })
-    List<CustomerOrder> findByPaymentStatusOrderByCreatedAtAsc(
+    List<CustomerOrder> findByPaymentStatusOrderByCreatedAtAsc(PaymentStatus paymentStatus);
+
+    @EntityGraph(attributePaths = {
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+    })
+    List<CustomerOrder> findByRestaurant_IdAndPaymentStatusOrderByCreatedAtAsc(
+            Long restaurantId,
             PaymentStatus paymentStatus
     );
 
     @EntityGraph(attributePaths = {
-            "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
     })
     List<CustomerOrder> findByWaiter_UsernameAndPaymentStatusOrderByCreatedAtDesc(
             String username,
@@ -38,7 +50,7 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
     })
     List<CustomerOrder> findByRestaurantTable_IdAndPaymentStatusOrderByCreatedAtAsc(
             Long tableId,
@@ -46,7 +58,7 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
     })
     List<CustomerOrder> findByPaymentStatusAndPaidAtBetweenOrderByPaidAtDesc(
             PaymentStatus paymentStatus,
@@ -54,20 +66,28 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
             LocalDateTime end
     );
 
-    @EntityGraph(attributePaths = {"waiter"})
-    List<CustomerOrder> findByCreatedAtBetweenOrderByCreatedAtDesc(
+    @EntityGraph(attributePaths = {"restaurant", "waiter"})
+    List<CustomerOrder> findByCreatedAtBetweenOrderByCreatedAtDesc(LocalDateTime start, LocalDateTime end);
+
+    @EntityGraph(attributePaths = {"restaurant", "waiter"})
+    List<CustomerOrder> findByRestaurant_IdAndCreatedAtBetweenOrderByCreatedAtDesc(
+            Long restaurantId,
             LocalDateTime start,
             LocalDateTime end
     );
 
-    @EntityGraph(attributePaths = {"preparedBy"})
-    List<CustomerOrder> findByReadyAtBetweenOrderByReadyAtDesc(
+    @EntityGraph(attributePaths = {"restaurant", "preparedBy"})
+    List<CustomerOrder> findByReadyAtBetweenOrderByReadyAtDesc(LocalDateTime start, LocalDateTime end);
+
+    @EntityGraph(attributePaths = {"restaurant", "preparedBy"})
+    List<CustomerOrder> findByRestaurant_IdAndReadyAtBetweenOrderByReadyAtDesc(
+            Long restaurantId,
             LocalDateTime start,
             LocalDateTime end
     );
 
     @EntityGraph(attributePaths = {
-            "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
+            "restaurant", "restaurantTable", "waiter", "preparedBy", "items", "items.menuItem"
     })
     @Query("select distinct o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findDetailedById(@Param("id") Long id);
@@ -79,4 +99,5 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
     );
 
     long countByPaymentStatus(PaymentStatus paymentStatus);
+    long countByRestaurant_IdAndPaymentStatus(Long restaurantId, PaymentStatus paymentStatus);
 }

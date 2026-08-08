@@ -1,13 +1,11 @@
 package Resturant_system.demo.service;
 
 import Resturant_system.demo.dto.*;
-import Resturant_system.demo.entity.Category;
-import Resturant_system.demo.entity.MenuItem;
-import Resturant_system.demo.entity.RestaurantTable;
-import Resturant_system.demo.entity.TableStatus;
+import Resturant_system.demo.entity.*;
 import Resturant_system.demo.repository.CategoryRepository;
 import Resturant_system.demo.repository.MenuItemRepository;
 import Resturant_system.demo.repository.RestaurantTableRepository;
+import Resturant_system.demo.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ManagerCatalogService {
@@ -26,17 +25,20 @@ public class ManagerCatalogService {
     private final CategoryRepository categoryRepository;
     private final RestaurantTableRepository tableRepository;
     private final ReservationService reservationService;
+    private final UserRepository userRepository;
 
     public ManagerCatalogService(
             MenuItemRepository menuItemRepository,
             CategoryRepository categoryRepository,
             RestaurantTableRepository tableRepository,
-            ReservationService reservationService
+            ReservationService reservationService,
+            UserRepository userRepository
     ) {
         this.menuItemRepository = menuItemRepository;
         this.categoryRepository = categoryRepository;
         this.tableRepository = tableRepository;
         this.reservationService = reservationService;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -49,9 +51,7 @@ public class ManagerCatalogService {
 
     @Transactional(readOnly = true)
     public List<ManagerMenuItemResponse> getMenuItems() {
-        return menuItemRepository.findAllWithCategory().stream()
-                .map(this::toMenuResponse)
-                .toList();
+        return menuItemRepository.findAllWithCategory().stream().map(this::toMenuResponse).toList();
     }
 
     @Transactional
@@ -59,14 +59,14 @@ public class ManagerCatalogService {
         validateMenuRequest(request);
         ensureUniqueMenuName(request.name(), null);
         Category category = requiredCategory(request.categoryId());
-
         MenuItem item = new MenuItem(
                 request.name().trim(),
                 cleanText(request.description()),
                 request.price(),
                 category,
                 request.available() == null || request.available(),
-                normalizeImage(request.imageUrl())
+                normalizeImage(request.imageUrl()),
+                request.preparationMinutes() == null ? 10 : request.preparationMinutes()
         );
         return toMenuResponse(menuItemRepository.save(item));
     }
@@ -76,12 +76,12 @@ public class ManagerCatalogService {
         validateMenuRequest(request);
         MenuItem item = requiredMenuItem(id);
         ensureUniqueMenuName(request.name(), id);
-
         item.setName(request.name().trim());
         item.setDescription(cleanText(request.description()));
         item.setPrice(request.price());
         item.setCategory(requiredCategory(request.categoryId()));
         item.setImageUrl(normalizeImage(request.imageUrl()));
+        item.setPreparationMinutes(request.preparationMinutes());
         if (request.available() != null) item.setAvailable(request.available());
         return toMenuResponse(menuItemRepository.save(item));
     }
@@ -99,17 +99,20 @@ public class ManagerCatalogService {
     }
 
     @Transactional(readOnly = true)
-    public List<ManagerTableResponse> getTables() {
-        return tableRepository.findAllByOrderByTableNumberAsc().stream()
+    public List<ManagerTableResponse> getTables(String managerUsername) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        return tableRepository.findByRestaurant_IdOrderByTableNumberAsc(restaurant.getId()).stream()
                 .map(this::toTableResponse)
                 .toList();
     }
 
     @Transactional
-    public ManagerTableResponse createTable(ManagerTableRequest request) {
+    public ManagerTableResponse createTable(String managerUsername, ManagerTableRequest request) {
         validateTableRequest(request);
-        ensureUniqueTableNumber(request.tableNumber(), null);
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        ensureUniqueTableNumber(restaurant.getId(), request.tableNumber(), null);
         RestaurantTable table = new RestaurantTable(
+                restaurant,
                 request.tableNumber().trim(),
                 request.capacity(),
                 TableStatus.AVAILABLE
@@ -119,10 +122,11 @@ public class ManagerCatalogService {
     }
 
     @Transactional
-    public ManagerTableResponse updateTable(Long id, ManagerTableRequest request) {
+    public ManagerTableResponse updateTable(String managerUsername, Long id, ManagerTableRequest request) {
         validateTableRequest(request);
-        RestaurantTable table = requiredTable(id);
-        ensureUniqueTableNumber(request.tableNumber(), id);
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        RestaurantTable table = requiredOwnedTable(id, restaurant);
+        ensureUniqueTableNumber(restaurant.getId(), request.tableNumber(), id);
         table.setTableNumber(request.tableNumber().trim());
         table.setCapacity(request.capacity());
         if (request.active() != null && request.active() != table.isActive()) {
@@ -133,16 +137,17 @@ public class ManagerCatalogService {
     }
 
     @Transactional
-    public ManagerTableResponse setTableActive(Long id, boolean active) {
-        RestaurantTable table = requiredTable(id);
+    public ManagerTableResponse setTableActive(String managerUsername, Long id, boolean active) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        RestaurantTable table = requiredOwnedTable(id, restaurant);
         validateCanChangeActive(table, active);
         table.setActive(active);
         return toTableResponse(tableRepository.save(table));
     }
 
     @Transactional
-    public ManagerTableResponse hideTable(Long id) {
-        return setTableActive(id, false);
+    public ManagerTableResponse hideTable(String managerUsername, Long id) {
+        return setTableActive(managerUsername, id, false);
     }
 
     private void validateCanChangeActive(RestaurantTable table, boolean active) {
@@ -162,8 +167,10 @@ public class ManagerCatalogService {
         if (request.price() == null || request.price().compareTo(BigDecimal.ZERO) <= 0) {
             throw badRequest("Menu item price must be greater than zero.");
         }
-        if (request.categoryId() == null) {
-            throw badRequest("Menu category is required.");
+        if (request.categoryId() == null) throw badRequest("Menu category is required.");
+        if (request.preparationMinutes() != null
+                && (request.preparationMinutes() < 1 || request.preparationMinutes() > 240)) {
+            throw badRequest("Preparation time must be between 1 and 240 minutes.");
         }
     }
 
@@ -184,12 +191,21 @@ public class ManagerCatalogService {
         });
     }
 
-    private void ensureUniqueTableNumber(String tableNumber, Long excludedId) {
-        tableRepository.findByTableNumberIgnoreCase(tableNumber.trim()).ifPresent(existing -> {
+    private void ensureUniqueTableNumber(Long restaurantId, String tableNumber, Long excludedId) {
+        tableRepository.findByRestaurant_IdAndTableNumberIgnoreCase(restaurantId, tableNumber.trim()).ifPresent(existing -> {
             if (excludedId == null || !existing.getId().equals(excludedId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "A table with this number already exists.");
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "A table with this number already exists in this restaurant.");
             }
         });
+    }
+
+    private Restaurant requiredRestaurant(String username) {
+        AppUser manager = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Manager account was not found."));
+        if (manager.getRestaurant() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This manager is not assigned to a restaurant.");
+        }
+        return manager.getRestaurant();
     }
 
     private Category requiredCategory(Long id) {
@@ -202,9 +218,13 @@ public class ManagerCatalogService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item was not found."));
     }
 
-    private RestaurantTable requiredTable(Long id) {
-        return tableRepository.findById(id).orElseThrow(() ->
+    private RestaurantTable requiredOwnedTable(Long id, Restaurant restaurant) {
+        RestaurantTable table = tableRepository.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant table was not found."));
+        if (table.getRestaurant() == null || !Objects.equals(table.getRestaurant().getId(), restaurant.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This table belongs to another restaurant.");
+        }
+        return table;
     }
 
     private ManagerMenuItemResponse toMenuResponse(MenuItem item) {
@@ -217,7 +237,8 @@ public class ManagerCatalogService {
                 category == null ? null : category.getId(),
                 category == null ? "Unassigned" : category.getName(),
                 item.isAvailable(),
-                normalizeImage(item.getImageUrl())
+                normalizeImage(item.getImageUrl()),
+                item.getPreparationMinutes()
         );
     }
 

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dining Verse - Manager Dashboard</title>
-    <link rel="stylesheet" href="manager.css?v=60">
+    <link rel="stylesheet" href="manager.css?v=71">
+    <link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 <div class="manager-app">
@@ -48,6 +49,7 @@
                     <i id="connectionDot"></i>
                     <span id="connectionText">Connecting...</span>
                 </span>
+                <button class="theme-toggle" type="button" data-theme-toggle>☀ Light Mode</button>
                 <button class="secondary-button" id="refreshButton" type="button">Refresh</button>
 
                 <div class="profile-wrapper">
@@ -239,7 +241,10 @@
             </section>
 
             <section class="workspace" id="view-staff">
-                <div class="workspace-heading"><div><p class="eyebrow">ACCOUNT STATUS</p><h2>Staff Management</h2><p>View staff roles, account permission and current presence separately from performance.</p></div></div>
+                <div class="workspace-heading split-heading">
+                    <div><p class="eyebrow">ACCOUNT STATUS</p><h2>Staff Management</h2><p>View staff roles, account permission and current presence. Managers can create waiter, cashier and kitchen accounts for this restaurant.</p></div>
+                    <button class="primary-button" id="addStaffButton" type="button">+ Add Staff</button>
+                </div>
                 <article class="panel">
                     <div class="table-scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Account</th><th>Presence</th><th>Last Activity</th></tr></thead><tbody id="staffTable"></tbody></table></div>
                 </article>
@@ -264,6 +269,7 @@
         <div class="form-grid">
             <label>Item Name<input type="text" id="menuItemName" maxlength="120" required></label>
             <label>Price (MMK)<input type="number" id="menuItemPrice" min="1" step="0.01" required></label>
+            <label>Preparation Time (minutes)<input type="number" id="menuItemPrepMinutes" min="1" max="240" value="10" required></label>
             <label class="full-width">Description<textarea id="menuItemDescription" rows="3"></textarea></label>
             <label>Category<select id="menuItemCategory" required></select></label>
             <label>Status<select id="menuItemAvailable"><option value="true">Available</option><option value="false">Hidden</option></select></label>
@@ -290,7 +296,36 @@
     </form>
 </dialog>
 
+<dialog class="management-dialog small-dialog" id="staffDialog">
+    <form method="dialog" id="staffForm">
+        <div class="dialog-heading">
+            <div><p class="eyebrow">STAFF ACCOUNT</p><h3>Add Staff</h3></div>
+            <button class="icon-button" value="cancel" type="submit" formnovalidate aria-label="Close dialog">×</button>
+        </div>
+        <div class="form-grid single-column">
+            <label>Full Name<input type="text" id="staffFullName" minlength="2" maxlength="100" autocomplete="name" required></label>
+            <label>Username<input type="text" id="staffUsername" minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]+" autocomplete="username" placeholder="waiter5" required></label>
+            <label>Role
+                <select id="staffRole" required>
+                    <option value="WAITER">Waiter</option>
+                    <option value="CASHIER">Cashier</option>
+                    <option value="KITCHEN">Kitchen</option>
+                </select>
+            </label>
+            <label>Initial Password<input type="password" id="staffPassword" minlength="6" maxlength="72" autocomplete="new-password" required></label>
+            <label>Confirm Password<input type="password" id="staffConfirmPassword" minlength="6" maxlength="72" autocomplete="new-password" required></label>
+        </div>
+        <p class="form-hint">Manager accounts can create only Waiter, Cashier and Kitchen staff for their assigned restaurant.</p>
+        <p class="form-message" id="staffFormMessage"></p>
+        <div class="dialog-actions">
+            <button class="secondary-button" value="cancel" type="submit" formnovalidate>Cancel</button>
+            <button class="primary-button" id="saveStaffButton" type="button">Create Staff</button>
+        </div>
+    </form>
+</dialog>
+
 <div class="toast" id="managerToast" role="status" aria-live="polite"></div>
-<script src="manager.js?v=60"></script>
+<script src="theme.js?v=1"></script>
+<script src="manager.js?v=72"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ public record ManagerMenuItemRequest(
         BigDecimal price,
         Long categoryId,
         String imageUrl,
-        Boolean available
+        Boolean available,
+        Integer preparationMinutes
 ) {
 }

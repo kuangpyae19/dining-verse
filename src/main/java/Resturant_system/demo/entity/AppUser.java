@@ -25,6 +25,10 @@ public class AppUser {
     @Column(nullable = false, length = 20)
     private Role role;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "restaurant_id")
+    private Restaurant restaurant;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -35,11 +39,16 @@ public class AppUser {
     }
 
     public AppUser(String username, String passwordHash, String fullName, Role role, boolean active) {
+        this(username, passwordHash, fullName, role, active, null);
+    }
+
+    public AppUser(String username, String passwordHash, String fullName, Role role, boolean active, Restaurant restaurant) {
         this.username = username;
         this.passwordHash = passwordHash;
         this.fullName = fullName;
         this.role = role;
         this.active = active;
+        this.restaurant = restaurant;
     }
 
     public Long getId() { return id; }
@@ -47,6 +56,7 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public String getFullName() { return fullName; }
     public Role getRole() { return role; }
+    public Restaurant getRestaurant() { return restaurant; }
     public boolean isActive() { return active; }
     public LocalDateTime getLastSeenAt() { return lastSeenAt; }
 
@@ -54,10 +64,9 @@ public class AppUser {
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setFullName(String fullName) { this.fullName = fullName; }
     public void setRole(Role role) { this.role = role; }
+    public void setRestaurant(Restaurant restaurant) { this.restaurant = restaurant; }
     public void setActive(boolean active) { this.active = active; }
     public void setLastSeenAt(LocalDateTime lastSeenAt) { this.lastSeenAt = lastSeenAt; }
 
-    public void touch() {
-        this.lastSeenAt = LocalDateTime.now();
-    }
+    public void touch() { this.lastSeenAt = LocalDateTime.now(); }
 }

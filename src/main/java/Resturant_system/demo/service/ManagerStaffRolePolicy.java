@@ -16,6 +16,13 @@ public final class ManagerStaffRolePolicy {
     private ManagerStaffRolePolicy() {
     }
 
+    public static Role requireManageable(Role role) {
+        if (role == null || !MANAGER_CREATABLE_ROLES.contains(role)) {
+            throw new IllegalArgumentException("Managers can manage only waiter, cashier and kitchen accounts.");
+        }
+        return role;
+    }
+
     public static Role requireCreatable(String roleValue) {
         if (roleValue == null || roleValue.isBlank()) {
             throw new IllegalArgumentException("Staff role is required.");

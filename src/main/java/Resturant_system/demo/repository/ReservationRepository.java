@@ -88,4 +88,6 @@ public interface ReservationRepository
             @Param("latestTime")
             LocalDateTime latestTime
     );
+
+    boolean existsByCreatedByUsernameIgnoreCase(String createdByUsername);
 }

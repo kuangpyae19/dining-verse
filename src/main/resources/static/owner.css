@@ -75,3 +75,6 @@ button, input, select { font: inherit; color: inherit; }
     .owner-heading.split { align-items: stretch; flex-direction: column; } .owner-top-actions .owner-connection { display: none; } .restaurant-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) { .owner-metrics, .report-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } .owner-form-grid { grid-template-columns: 1fr; } .owner-form-grid label.full { grid-column: auto; } .owner-topbar { padding: 10px 12px; } .owner-top-actions .owner-secondary-button { display: none; } .owner-workspace-wrap { padding: 20px 12px 70px; } }
+
+.owner-manager-box[hidden] { display: none !important; }
+.restaurant-actions button[data-restaurant-edit] { color: var(--owner-white); }

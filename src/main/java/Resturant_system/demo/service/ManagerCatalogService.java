@@ -4,6 +4,8 @@ import Resturant_system.demo.dto.*;
 import Resturant_system.demo.entity.*;
 import Resturant_system.demo.repository.CategoryRepository;
 import Resturant_system.demo.repository.MenuItemRepository;
+import Resturant_system.demo.repository.OrderItemRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import Resturant_system.demo.repository.RestaurantTableRepository;
 import Resturant_system.demo.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ public class ManagerCatalogService {
     private static final String PLACEHOLDER_IMAGE = "/menu-images/menu-placeholder.svg";
 
     private final MenuItemRepository menuItemRepository;
+    private final OrderItemRepository orderItemRepository;
     private final CategoryRepository categoryRepository;
     private final RestaurantTableRepository tableRepository;
     private final ReservationService reservationService;
@@ -29,12 +32,14 @@ public class ManagerCatalogService {
 
     public ManagerCatalogService(
             MenuItemRepository menuItemRepository,
+            OrderItemRepository orderItemRepository,
             CategoryRepository categoryRepository,
             RestaurantTableRepository tableRepository,
             ReservationService reservationService,
             UserRepository userRepository
     ) {
         this.menuItemRepository = menuItemRepository;
+        this.orderItemRepository = orderItemRepository;
         this.categoryRepository = categoryRepository;
         this.tableRepository = tableRepository;
         this.reservationService = reservationService;
@@ -96,6 +101,29 @@ public class ManagerCatalogService {
     @Transactional
     public ManagerMenuItemResponse hideMenuItem(Long id) {
         return setMenuAvailability(id, false);
+    }
+
+
+    @Transactional
+    public ManagerMenuItemResponse deleteMenuItem(Long id) {
+        MenuItem item = requiredMenuItem(id);
+        if (!DeletionPolicy.canDeleteMenu(orderItemRepository.existsByMenuItem_Id(id))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This menu item has order history and cannot be deleted. Hide the item instead."
+            );
+        }
+        ManagerMenuItemResponse snapshot = toMenuResponse(item);
+        try {
+            menuItemRepository.delete(item);
+            menuItemRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This menu item is linked to historical records and cannot be deleted. Hide the item instead."
+            );
+        }
+        return snapshot;
     }
 
     @Transactional(readOnly = true)

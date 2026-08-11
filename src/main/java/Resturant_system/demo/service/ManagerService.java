@@ -5,6 +5,8 @@ import Resturant_system.demo.entity.*;
 import Resturant_system.demo.repository.OrderRepository;
 import Resturant_system.demo.repository.PaymentRepository;
 import Resturant_system.demo.repository.UserRepository;
+import Resturant_system.demo.repository.ReservationRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,7 @@ public class ManagerService {
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
+    private final ReservationRepository reservationRepository;
     private final StaffPresenceService presenceService;
     private final PasswordEncoder passwordEncoder;
     private final SalesAnalytics salesAnalytics = new SalesAnalytics();
@@ -31,12 +34,14 @@ public class ManagerService {
             OrderRepository orderRepository,
             PaymentRepository paymentRepository,
             UserRepository userRepository,
+            ReservationRepository reservationRepository,
             StaffPresenceService presenceService,
             PasswordEncoder passwordEncoder
     ) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.userRepository = userRepository;
+        this.reservationRepository = reservationRepository;
         this.presenceService = presenceService;
         this.passwordEncoder = passwordEncoder;
     }
@@ -99,12 +104,7 @@ public class ManagerService {
         String username = request.username() == null ? "" : request.username().trim();
         String password = request.password() == null ? "" : request.password();
 
-        if (fullName.length() < 2 || fullName.length() > 100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Full name must be between 2 and 100 characters.");
-        }
-        if (!username.matches("[A-Za-z0-9._-]{3,50}")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must be 3-50 characters and use only letters, numbers, dot, underscore or hyphen.");
-        }
+        validateStaffIdentity(fullName, username);
         if (password.length() < 6 || password.length() > 72) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be between 6 and 72 characters.");
         }
@@ -140,21 +140,89 @@ public class ManagerService {
         );
     }
 
+    @Transactional
+    public StaffStatusResponse updateStaff(String managerUsername, Long staffId, UpdateStaffRequest request) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        AppUser staff = requiredManagedStaff(staffId, restaurant);
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Staff account details are required.");
+        }
+
+        String fullName = request.fullName() == null ? "" : request.fullName().trim();
+        String username = request.username() == null ? "" : request.username().trim();
+        String password = request.password() == null ? "" : request.password();
+
+        validateStaffIdentity(fullName, username);
+        final Role role;
+        try {
+            role = ManagerStaffRolePolicy.requireCreatable(request.role());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
+
+        userRepository.findByUsername(username).ifPresent(existing -> {
+            if (!existing.getId().equals(staff.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This username already exists.");
+            }
+        });
+
+        if (!password.isBlank() && (password.length() < 6 || password.length() > 72)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must be between 6 and 72 characters.");
+        }
+
+        if (role != staff.getRole() && hasStaffHistory(staff)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This staff account has activity history, so its role cannot be changed. Keep the current role or create a new account."
+            );
+        }
+
+        staff.setFullName(fullName);
+        staff.setUsername(username);
+        staff.setRole(role);
+        if (!password.isBlank()) staff.setPasswordHash(passwordEncoder.encode(password));
+        AppUser saved = userRepository.save(staff);
+        return toStaffStatus(saved);
+    }
+
+    @Transactional
+    public StaffStatusResponse setStaffActive(String managerUsername, Long staffId, boolean active) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        AppUser staff = requiredManagedStaff(staffId, restaurant);
+        staff.setActive(active);
+        return toStaffStatus(userRepository.save(staff));
+    }
+
+    @Transactional
+    public StaffStatusResponse deleteStaff(String managerUsername, Long staffId) {
+        Restaurant restaurant = requiredRestaurant(managerUsername);
+        AppUser staff = requiredManagedStaff(staffId, restaurant);
+        if (hasStaffHistory(staff)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This staff account has activity history and cannot be deleted. Disable the account instead."
+            );
+        }
+        StaffStatusResponse snapshot = toStaffStatus(staff);
+        try {
+            userRepository.delete(staff);
+            userRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This staff account is linked to historical records and cannot be deleted. Disable the account instead."
+            );
+        }
+        return snapshot;
+    }
+
     @Transactional(readOnly = true)
     public List<StaffStatusResponse> getStaff(String managerUsername) {
         Restaurant restaurant = requiredRestaurant(managerUsername);
         LocalDateTime now = LocalDateTime.now();
         return userRepository.findByRestaurant_Id(restaurant.getId()).stream()
                 .sorted(Comparator.comparing((AppUser user) -> user.getRole().name()).thenComparing(AppUser::getFullName))
-                .map(user -> new StaffStatusResponse(
-                        user.getId(),
-                        user.getUsername(),
-                        user.getFullName(),
-                        user.getRole().name(),
-                        user.isActive(),
-                        presenceService.isOnline(user, now),
-                        user.getLastSeenAt()
-                ))
+                .map(user -> toStaffStatus(user, now))
                 .toList();
     }
 
@@ -239,6 +307,49 @@ public class ManagerService {
     @Transactional(readOnly = true)
     public Long getRestaurantId(String username) {
         return requiredRestaurant(username).getId();
+    }
+
+    private boolean hasStaffHistory(AppUser staff) {
+        return !DeletionPolicy.canDeleteStaff(
+                orderRepository.existsByWaiter_Id(staff.getId()),
+                orderRepository.existsByPreparedBy_Id(staff.getId()),
+                paymentRepository.existsByCashier_Id(staff.getId()),
+                reservationRepository.existsByCreatedByUsernameIgnoreCase(staff.getUsername())
+        );
+    }
+
+    private AppUser requiredManagedStaff(Long staffId, Restaurant restaurant) {
+        AppUser staff = userRepository.findById(staffId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff account was not found."));
+        if (staff.getRestaurant() == null || !Objects.equals(staff.getRestaurant().getId(), restaurant.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This staff account belongs to another restaurant.");
+        }
+        try {
+            ManagerStaffRolePolicy.requireManageable(staff.getRole());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, exception.getMessage());
+        }
+        return staff;
+    }
+
+    private void validateStaffIdentity(String fullName, String username) {
+        if (fullName.length() < 2 || fullName.length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Full name must be between 2 and 100 characters.");
+        }
+        if (!username.matches("[A-Za-z0-9._-]{3,50}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username must be 3-50 characters and use only letters, numbers, dot, underscore or hyphen.");
+        }
+    }
+
+    private StaffStatusResponse toStaffStatus(AppUser user) {
+        return toStaffStatus(user, LocalDateTime.now());
+    }
+
+    private StaffStatusResponse toStaffStatus(AppUser user, LocalDateTime now) {
+        return new StaffStatusResponse(
+                user.getId(), user.getUsername(), user.getFullName(), user.getRole().name(),
+                user.isActive(), presenceService.isOnline(user, now), user.getLastSeenAt()
+        );
     }
 
     private Restaurant requiredRestaurant(String username) {

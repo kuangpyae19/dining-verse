@@ -5,6 +5,7 @@ const OWNER_API = {
     restaurants: "/api/owner/restaurants",
     overview: (period) => `/api/owner/overview?period=${encodeURIComponent(period)}`,
     restaurantSales: (id, period) => `/api/owner/restaurants/${id}/sales?period=${encodeURIComponent(period)}`,
+    restaurant: (id) => `/api/owner/restaurants/${id}`,
     restaurantActive: (id) => `/api/owner/restaurants/${id}/active`
 };
 
@@ -172,7 +173,8 @@ function renderRestaurants() {
                 </div>
                 <div class="restaurant-actions">
                     <button type="button" data-restaurant-report="${restaurant.id}">View Sales</button>
-                    <button type="button" data-restaurant-active="${restaurant.id}" data-next-active="${!restaurant.active}">${restaurant.active ? "Disable" : "Restore"}</button>
+                    <button type="button" data-restaurant-edit="${restaurant.id}">Edit</button>
+                    <button type="button" data-restaurant-active="${restaurant.id}" data-next-active="${!restaurant.active}">${restaurant.active ? "Disable" : "Enable"}</button>
                 </div>
             </article>`).join("")
         : '<div class="owner-empty">No restaurants have been created yet.</div>';
@@ -204,12 +206,28 @@ function renderTrend(points) {
     }).join("");
 }
 
-async function createRestaurant(event) {
+function openRestaurantDialog(restaurant = null) {
+    owner$("restaurantForm").reset();
+    owner$("restaurantId").value = restaurant?.id || "";
+    owner$("restaurantDialogEyebrow").textContent = restaurant ? "RESTAURANT DETAILS" : "NEW BRANCH";
+    owner$("restaurantDialogTitle").textContent = restaurant ? "Edit Restaurant" : "Add Restaurant";
+    owner$("restaurantName").value = restaurant?.name || "";
+    owner$("restaurantBranchCode").value = restaurant?.branchCode || "";
+    owner$("restaurantAddress").value = restaurant?.address || "";
+    owner$("restaurantPhone").value = restaurant?.phone || "";
+    owner$("restaurantManagerBox").hidden = Boolean(restaurant);
+    owner$("restaurantFormMessage").textContent = "";
+    owner$("saveRestaurantButton").textContent = restaurant ? "Save Changes" : "Create Restaurant";
+    owner$("restaurantDialog").showModal();
+}
+
+async function saveRestaurant(event) {
     event.preventDefault();
+    const id = owner$("restaurantId").value;
     const username = owner$("restaurantManagerUsername").value.trim();
     const fullName = owner$("restaurantManagerName").value.trim();
     const password = owner$("restaurantManagerPassword").value;
-    if ((username || fullName || password) && !(username && fullName && password)) {
+    if (!id && (username || fullName || password) && !(username && fullName && password)) {
         owner$("restaurantFormMessage").textContent = "Complete all manager fields, or leave all three empty.";
         return;
     }
@@ -217,24 +235,30 @@ async function createRestaurant(event) {
     const button = owner$("saveRestaurantButton");
     button.disabled = true;
     owner$("restaurantFormMessage").textContent = "";
+    const base = {
+        name: owner$("restaurantName").value.trim(),
+        branchCode: owner$("restaurantBranchCode").value.trim(),
+        address: owner$("restaurantAddress").value.trim(),
+        phone: owner$("restaurantPhone").value.trim()
+    };
+    const payload = id ? base : {
+        ...base,
+        managerFullName: fullName || null,
+        managerUsername: username || null,
+        managerPassword: password || null
+    };
+
     try {
-        await ownerFetch(OWNER_API.restaurants, {
-            method: "POST",
-            body: JSON.stringify({
-                name: owner$("restaurantName").value.trim(),
-                branchCode: owner$("restaurantBranchCode").value.trim(),
-                address: owner$("restaurantAddress").value.trim(),
-                phone: owner$("restaurantPhone").value.trim(),
-                managerFullName: fullName || null,
-                managerUsername: username || null,
-                managerPassword: password || null
-            })
+        await ownerFetch(id ? OWNER_API.restaurant(id) : OWNER_API.restaurants, {
+            method: id ? "PUT" : "POST",
+            body: JSON.stringify(payload)
         });
         owner$("restaurantDialog").close();
         owner$("restaurantForm").reset();
-        showOwnerToast("Restaurant created with 12 default tables.", "success");
+        showOwnerToast(id ? "Restaurant details updated." : "Restaurant created with 12 default tables.", "success");
         await loadRestaurants();
         await loadOwnerOverview();
+        await loadSelectedRestaurantReport();
     } catch (error) {
         owner$("restaurantFormMessage").textContent = error.message;
     } finally {
@@ -245,7 +269,7 @@ async function createRestaurant(event) {
 async function setRestaurantActive(id, active) {
     try {
         await ownerFetch(OWNER_API.restaurantActive(id), {method: "PUT", body: JSON.stringify({active})});
-        showOwnerToast(active ? "Restaurant restored." : "Restaurant disabled. Historical sales are preserved.", "success");
+        showOwnerToast(active ? "Restaurant enabled." : "Restaurant disabled. Historical sales are preserved.", "success");
         await loadRestaurants();
         await loadOwnerOverview();
     } catch (error) {
@@ -284,12 +308,8 @@ function bindOwnerEvents() {
         ownerState.selectedRestaurantId = Number(event.target.value);
         await loadSelectedRestaurantReport();
     });
-    owner$("addRestaurantButton").addEventListener("click", () => {
-        owner$("restaurantForm").reset();
-        owner$("restaurantFormMessage").textContent = "";
-        owner$("restaurantDialog").showModal();
-    });
-    owner$("restaurantForm").addEventListener("submit", createRestaurant);
+    owner$("addRestaurantButton").addEventListener("click", () => openRestaurantDialog());
+    owner$("restaurantForm").addEventListener("submit", saveRestaurant);
     owner$("closeRestaurantDialog").addEventListener("click", () => owner$("restaurantDialog").close());
     owner$("cancelRestaurantButton").addEventListener("click", () => owner$("restaurantDialog").close());
 
@@ -300,6 +320,12 @@ function bindOwnerEvents() {
             renderRestaurantSelect();
             switchOwnerView("reports");
             await loadSelectedRestaurantReport();
+            return;
+        }
+        const editButton = event.target.closest("[data-restaurant-edit]");
+        if (editButton) {
+            const restaurant = ownerState.restaurants.find((row) => Number(row.id) === Number(editButton.dataset.restaurantEdit));
+            if (restaurant) openRestaurantDialog(restaurant);
             return;
         }
         const activeButton = event.target.closest("[data-restaurant-active]");

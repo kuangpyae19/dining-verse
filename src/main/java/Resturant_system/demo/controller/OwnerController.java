@@ -30,6 +30,14 @@ public class OwnerController {
         return ownerService.createRestaurant(request);
     }
 
+    @PutMapping("/restaurants/{id}")
+    public RestaurantResponse updateRestaurant(
+            @PathVariable Long id,
+            @RequestBody UpdateRestaurantRequest request
+    ) {
+        return ownerService.updateRestaurant(id, request);
+    }
+
     @PutMapping("/restaurants/{id}/active")
     public RestaurantResponse setActive(@PathVariable Long id, @RequestBody Map<String, Boolean> request) {
         Boolean active = request == null ? null : request.get("active");

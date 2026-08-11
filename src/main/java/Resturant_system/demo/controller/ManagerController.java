@@ -99,6 +99,33 @@ public class ManagerController {
         return managerService.createStaff(authentication.getName(), request);
     }
 
+
+    @PutMapping("/staff/{id}")
+    public StaffStatusResponse updateStaff(
+            @PathVariable Long id,
+            @RequestBody UpdateStaffRequest request,
+            Authentication authentication
+    ) {
+        return managerService.updateStaff(authentication.getName(), id, request);
+    }
+
+    @PutMapping("/staff/{id}/active")
+    public StaffStatusResponse setStaffActive(
+            @PathVariable Long id,
+            @RequestBody ActiveRequest request,
+            Authentication authentication
+    ) {
+        if (request == null || request.active() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Active value is required.");
+        }
+        return managerService.setStaffActive(authentication.getName(), id, request.active());
+    }
+
+    @DeleteMapping("/staff/{id}")
+    public StaffStatusResponse deleteStaff(@PathVariable Long id, Authentication authentication) {
+        return managerService.deleteStaff(authentication.getName(), id);
+    }
+
     @GetMapping({"/performance/waiters", "/waiter-performance"})
     public List<WaiterPerformanceResponse> getWaiterPerformance(
             @RequestParam(required = false) String from,
@@ -155,8 +182,8 @@ public class ManagerController {
     }
 
     @DeleteMapping("/menu-items/{id}")
-    public ManagerMenuItemResponse hideMenuItem(@PathVariable Long id) {
-        return catalogService.hideMenuItem(id);
+    public ManagerMenuItemResponse deleteMenuItem(@PathVariable Long id) {
+        return catalogService.deleteMenuItem(id);
     }
 
     @PostMapping(value = "/menu-images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -92,6 +92,24 @@ public class OwnerService {
         return toRestaurantResponse(restaurant);
     }
 
+
+    @Transactional
+    public RestaurantResponse updateRestaurant(Long restaurantId, UpdateRestaurantRequest request) {
+        validateUpdateRequest(request);
+        Restaurant restaurant = requiredRestaurant(restaurantId);
+        String code = request.branchCode().trim().toUpperCase(Locale.ROOT);
+        restaurantRepository.findByBranchCodeIgnoreCase(code).ifPresent(existing -> {
+            if (!existing.getId().equals(restaurantId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This branch code already exists.");
+            }
+        });
+        restaurant.setName(request.name().trim());
+        restaurant.setBranchCode(code);
+        restaurant.setAddress(clean(request.address()));
+        restaurant.setPhone(clean(request.phone()));
+        return toRestaurantResponse(restaurantRepository.save(restaurant));
+    }
+
     @Transactional
     public RestaurantResponse setRestaurantActive(Long restaurantId, boolean active) {
         Restaurant restaurant = requiredRestaurant(restaurantId);
@@ -248,12 +266,10 @@ public class OwnerService {
     }
 
     private void validateCreateRequest(CreateRestaurantRequest request) {
-        if (request == null || request.name() == null || request.name().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Restaurant name is required.");
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Restaurant details are required.");
         }
-        if (request.branchCode() == null || request.branchCode().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Branch code is required.");
-        }
+        validateRestaurantFields(request.name(), request.branchCode(), request.address(), request.phone());
         boolean hasManagerUsername = request.managerUsername() != null && !request.managerUsername().isBlank();
         if (hasManagerUsername) {
             if (request.managerFullName() == null || request.managerFullName().isBlank()) {
@@ -262,6 +278,39 @@ public class OwnerService {
             if (request.managerPassword() == null || request.managerPassword().length() < 6) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Manager password must contain at least 6 characters.");
             }
+        }
+    }
+
+
+    private void validateUpdateRequest(UpdateRestaurantRequest request) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Restaurant details are required.");
+        }
+        validateRestaurantFields(request.name(), request.branchCode(), request.address(), request.phone());
+    }
+
+    private void validateRestaurantFields(String name, String branchCode, String address, String phone) {
+        String cleanName = clean(name);
+        String cleanCode = clean(branchCode);
+        String cleanAddress = clean(address);
+        String cleanPhone = clean(phone);
+        if (cleanName.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Restaurant name is required.");
+        }
+        if (cleanName.length() > 120) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Restaurant name must be 120 characters or fewer.");
+        }
+        if (cleanCode.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Branch code is required.");
+        }
+        if (cleanCode.length() > 30) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Branch code must be 30 characters or fewer.");
+        }
+        if (cleanAddress.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Address must be 255 characters or fewer.");
+        }
+        if (cleanPhone.length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phone must be 40 characters or fewer.");
         }
     }
 

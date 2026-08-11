@@ -206,11 +206,12 @@ button { color: inherit; }
 .catalog-top h3 { margin: 0; font-size: .82rem; }
 .catalog-price { margin-top: 7px; color: var(--gold); font-size: .78rem; font-weight: 800; }
 .catalog-description { min-height: 35px; margin: 8px 0; color: var(--muted); font-size: .63rem; line-height: 1.45; }
-.catalog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.catalog-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
 .catalog-actions button { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: transparent; cursor: pointer; font-size: .64rem; font-weight: 800; }
 .catalog-actions button:first-child { color: var(--gold); }
 .catalog-actions button.danger { color: var(--red); border-color: rgba(226,122,96,.25); }
 .catalog-actions button.restore { color: var(--green); border-color: rgba(117,189,105,.25); }
+.catalog-actions button.delete { color: var(--red); border-color: rgba(226,122,96,.35); background: rgba(226,122,96,.05); }
 
 .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: .56rem; font-weight: 800; text-transform: uppercase; }
 .status-pill.active, .status-pill.online, .status-pill.available { color: var(--green); background: rgba(117,189,105,.1); }
@@ -227,6 +228,9 @@ td strong { color: var(--white); }
 .table-actions .edit { color: var(--gold); }
 .table-actions .disable { color: var(--red); }
 .table-actions .restore { color: var(--green); }
+.table-actions .delete { color: var(--red); border-color: rgba(226,122,96,.35); }
+.staff-actions { flex-wrap: wrap; min-width: 190px; }
+.protected-note { color: var(--muted); font-size: .65rem; font-weight: 700; }
 .empty-row, .empty-state { padding: 24px; color: var(--muted); text-align: center; font-size: .69rem; }
 .error-state { color: #ff9f9f; }
 

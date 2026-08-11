@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dining Verse - Owner Portal</title>
-    <link rel="stylesheet" href="owner.css?v=71">
+    <link rel="stylesheet" href="owner.css?v=72">
     <link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
@@ -78,7 +78,7 @@
 
             <section class="owner-workspace" id="owner-view-restaurants">
                 <div class="owner-heading split">
-                    <div><p class="owner-eyebrow">MULTI-BRANCH CONTROL</p><h2>Restaurants</h2><p>Add a new Dining Verse restaurant, assign its first manager, and keep historical branches without deleting them.</p></div>
+                    <div><p class="owner-eyebrow">MULTI-BRANCH CONTROL</p><h2>Restaurants</h2><p>Add or edit Dining Verse restaurants, assign the first manager when creating a branch, and disable branches without losing history.</p></div>
                     <button class="owner-primary-button" id="addRestaurantButton" type="button">+ Add Restaurant</button>
                 </div>
                 <div class="restaurant-grid" id="restaurantGrid"><div class="owner-empty">Loading restaurants...</div></div>
@@ -119,14 +119,15 @@
 
 <dialog class="owner-dialog" id="restaurantDialog">
     <form id="restaurantForm">
-        <div class="owner-dialog-heading"><div><p class="owner-eyebrow">NEW BRANCH</p><h3>Add Restaurant</h3></div><button class="owner-icon-button" id="closeRestaurantDialog" type="button" aria-label="Close">×</button></div>
+        <div class="owner-dialog-heading"><div><p class="owner-eyebrow" id="restaurantDialogEyebrow">NEW BRANCH</p><h3 id="restaurantDialogTitle">Add Restaurant</h3></div><button class="owner-icon-button" id="closeRestaurantDialog" type="button" aria-label="Close">×</button></div>
+        <input type="hidden" id="restaurantId">
         <div class="owner-form-grid">
-            <label>Restaurant Name<input id="restaurantName" type="text" maxlength="140" required placeholder="Dining Verse Mandalay"></label>
+            <label>Restaurant Name<input id="restaurantName" type="text" maxlength="120" required placeholder="Dining Verse Mandalay"></label>
             <label>Branch Code<input id="restaurantBranchCode" type="text" maxlength="30" required placeholder="MDY-01"></label>
-            <label class="full">Address<input id="restaurantAddress" type="text" maxlength="240" placeholder="78th Street, Mandalay"></label>
-            <label>Phone<input id="restaurantPhone" type="text" maxlength="60" placeholder="09xxxxxxxxx"></label>
+            <label class="full">Address<input id="restaurantAddress" type="text" maxlength="255" placeholder="78th Street, Mandalay"></label>
+            <label>Phone<input id="restaurantPhone" type="text" maxlength="40" placeholder="09xxxxxxxxx"></label>
         </div>
-        <div class="owner-manager-box">
+        <div class="owner-manager-box" id="restaurantManagerBox">
             <p class="owner-eyebrow">OPTIONAL FIRST MANAGER</p>
             <p>Leave all manager fields empty to create the restaurant without assigning a manager.</p>
             <div class="owner-form-grid">
@@ -142,6 +143,6 @@
 
 <div class="owner-toast" id="ownerToast" role="status" aria-live="polite"></div>
 <script src="theme.js?v=1"></script>
-<script src="owner.js?v=71"></script>
+<script src="owner.js?v=72"></script>
 </body>
 </html>

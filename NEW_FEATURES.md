@@ -47,3 +47,38 @@ Example request:
   "role": "WAITER"
 }
 ```
+
+## Safe Staff Edit / Disable / Delete
+Manager > Staff Management now has actions for operational staff:
+- Edit full name, username and role; password reset is optional during edit.
+- Disable / Enable the account without deleting history.
+- Delete permanently only when there is no linked waiter-order, kitchen-preparation, payment or reservation activity.
+- MANAGER and OWNER rows are protected from Manager actions.
+- A staff role cannot be changed after activity history exists because doing so would distort historical performance reports.
+
+Endpoints:
+- `PUT /api/manager/staff/{id}`
+- `PUT /api/manager/staff/{id}/active`
+- `DELETE /api/manager/staff/{id}`
+
+## Menu Hide / Show / Delete
+Manager > Menu Management now has separate Edit, Hide/Show and Delete controls.
+- Hide/Show is reversible and preserves history.
+- Delete permanently removes only a menu item that has never been used in an order.
+- When order history exists, deletion is blocked and the Manager is instructed to hide the item instead.
+
+Endpoint:
+- `DELETE /api/manager/menu-items/{id}`
+
+## Owner Restaurant Editing
+Owner > Restaurants now includes Edit in addition to View Sales and Disable/Enable.
+The Owner can edit:
+- restaurant name
+- branch code
+- address
+- phone
+
+Branch codes remain unique. First-manager account fields are available only while creating a new restaurant.
+
+Endpoint:
+- `PUT /api/owner/restaurants/{id}`

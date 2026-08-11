@@ -125,8 +125,9 @@ function bindEvents() {
 
     $("paymentApplyButton").addEventListener("click", () => loadPayments(true));
 
-    $("addStaffButton").addEventListener("click", openStaffDialog);
+    $("addStaffButton").addEventListener("click", () => openStaffDialog());
     $("saveStaffButton").addEventListener("click", saveStaff);
+    $("staffTable").addEventListener("click", handleStaffAction);
 }
 
 function setDefaultDates() {
@@ -473,7 +474,8 @@ function renderMenuItems() {
                     <button type="button" data-menu-action="edit" data-menu-id="${item.id}">Edit</button>
                     ${item.available
                         ? `<button class="danger" type="button" data-menu-action="hide" data-menu-id="${item.id}">Hide</button>`
-                        : `<button class="restore" type="button" data-menu-action="restore" data-menu-id="${item.id}">Restore</button>`}
+                        : `<button class="restore" type="button" data-menu-action="show" data-menu-id="${item.id}">Show</button>`}
+                    <button class="delete" type="button" data-menu-action="delete" data-menu-id="${item.id}">Delete</button>
                 </div>
             </div>
         </article>`).join("") : '<div class="empty-state">No menu items match the selected filters.</div>';
@@ -538,18 +540,37 @@ async function handleMenuAction(event) {
     const id = Number(button.dataset.menuId);
     const item = state.menuItems.find((entry) => Number(entry.id) === id);
     if (!item) return;
-    if (button.dataset.menuAction === "edit") {
+
+    const action = button.dataset.menuAction;
+    if (action === "edit") {
         openMenuDialog(item);
         return;
     }
-    const restore = button.dataset.menuAction === "restore";
-    if (!restore && !window.confirm(`Hide ${item.name} from the waiter menu?`)) return;
-    await apiFetch(`${API.menuItems}/${id}/availability`, {
-        method: "PUT",
-        body: JSON.stringify({available: restore})
-    });
-    showToast(restore ? "Menu item restored." : "Menu item hidden.", "success");
-    await loadMenuManagement(false);
+
+    if (action === "delete") {
+        if (!window.confirm(`Permanently delete ${item.name}? This works only when the item has never been used in an order.`)) return;
+        try {
+            await apiFetch(`${API.menuItems}/${id}`, {method: "DELETE"});
+            showToast("Menu item deleted permanently.", "success");
+            await loadMenuManagement(false);
+        } catch (error) {
+            showToast(error.message, "error");
+        }
+        return;
+    }
+
+    const show = action === "show";
+    if (!show && !window.confirm(`Hide ${item.name} from the waiter menu?`)) return;
+    try {
+        await apiFetch(`${API.menuItems}/${id}/availability`, {
+            method: "PUT",
+            body: JSON.stringify({available: show})
+        });
+        showToast(show ? "Menu item shown." : "Menu item hidden.", "success");
+        await loadMenuManagement(false);
+    } catch (error) {
+        showToast(error.message, "error");
+    }
 }
 
 function updateMenuPreview() {
@@ -662,16 +683,38 @@ function renderPaymentRows(container, rows, colspan) {
 }
 
 async function loadStaffManagement(showLoading) {
-    if (showLoading) $("staffTable").innerHTML = '<tr><td colspan="6" class="empty-row">Loading staff...</td></tr>';
+    if (showLoading) $("staffTable").innerHTML = '<tr><td colspan="7" class="empty-row">Loading staff...</td></tr>';
     state.staff = await apiFetch(API.staff);
-    $("staffTable").innerHTML = state.staff.length ? state.staff.map((staff) => `
-        <tr><td><strong>${escapeHtml(staff.fullName)}</strong></td><td>${escapeHtml(staff.username)}</td><td>${escapeHtml(staff.role)}</td><td>${staff.active ? '<span class="status-pill active">Active</span>' : '<span class="status-pill inactive">Disabled</span>'}</td><td>${staff.online ? '<span class="status-pill online">Online</span>' : '<span class="status-pill offline">Offline</span>'}</td><td>${escapeHtml(staff.lastSeenAt ? dateTime(staff.lastSeenAt) : "Never")}</td></tr>
-    `).join("") : '<tr><td colspan="6" class="empty-row">No staff accounts found.</td></tr>';
+    $("staffTable").innerHTML = state.staff.length ? state.staff.map((staff) => {
+        const manageable = ["WAITER", "CASHIER", "KITCHEN"].includes(staff.role);
+        const actions = manageable ? `<div class="table-actions staff-actions">
+            <button class="edit" type="button" data-staff-action="edit" data-staff-id="${staff.id}">Edit</button>
+            ${staff.active
+                ? `<button class="disable" type="button" data-staff-action="disable" data-staff-id="${staff.id}">Disable</button>`
+                : `<button class="restore" type="button" data-staff-action="enable" data-staff-id="${staff.id}">Enable</button>`}
+            <button class="delete" type="button" data-staff-action="delete" data-staff-id="${staff.id}">Delete</button>
+        </div>` : '<span class="protected-note">Protected</span>';
+        return `<tr><td><strong>${escapeHtml(staff.fullName)}</strong></td><td>${escapeHtml(staff.username)}</td><td>${escapeHtml(staff.role)}</td><td>${staff.active ? '<span class="status-pill active">Active</span>' : '<span class="status-pill inactive">Disabled</span>'}</td><td>${staff.online ? '<span class="status-pill online">Online</span>' : '<span class="status-pill offline">Offline</span>'}</td><td>${escapeHtml(staff.lastSeenAt ? dateTime(staff.lastSeenAt) : "Never")}</td><td>${actions}</td></tr>`;
+    }).join("") : '<tr><td colspan="7" class="empty-row">No staff accounts found.</td></tr>';
 }
 
-function openStaffDialog() {
+function openStaffDialog(staff = null) {
     $("staffForm").reset();
-    $("staffRole").value = "WAITER";
+    $("staffId").value = staff?.id || "";
+    $("staffDialogTitle").textContent = staff ? "Edit Staff" : "Add Staff";
+    $("staffFullName").value = staff?.fullName || "";
+    $("staffUsername").value = staff?.username || "";
+    $("staffRole").value = staff?.role || "WAITER";
+    $("staffPassword").value = "";
+    $("staffConfirmPassword").value = "";
+    $("staffPassword").required = !staff;
+    $("staffConfirmPassword").required = !staff;
+    $("staffPasswordLabel").childNodes[0].nodeValue = staff ? "New Password (optional)" : "Initial Password";
+    $("staffConfirmPasswordLabel").childNodes[0].nodeValue = staff ? "Confirm New Password" : "Confirm Password";
+    $("staffFormHint").textContent = staff
+        ? "Leave the password blank to keep the current password. Managers can edit only Waiter, Cashier and Kitchen accounts in this restaurant."
+        : "Manager accounts can create only Waiter, Cashier and Kitchen staff for their assigned restaurant.";
+    $("saveStaffButton").textContent = staff ? "Save Changes" : "Create Staff";
     $("staffFormMessage").textContent = "";
     $("saveStaffButton").disabled = false;
     $("staffDialog").showModal();
@@ -681,6 +724,7 @@ function openStaffDialog() {
 async function saveStaff() {
     const form = $("staffForm");
     const message = $("staffFormMessage");
+    const id = $("staffId").value;
     message.textContent = "";
 
     if (!form.reportValidity()) return;
@@ -698,19 +742,58 @@ async function saveStaff() {
     };
 
     $("saveStaffButton").disabled = true;
-    message.textContent = "Creating staff account...";
+    message.textContent = id ? "Saving staff changes..." : "Creating staff account...";
     try {
-        const created = await apiFetch(API.staff, {
-            method: "POST",
+        const saved = await apiFetch(id ? `${API.staff}/${id}` : API.staff, {
+            method: id ? "PUT" : "POST",
             body: JSON.stringify(payload)
         });
         $("staffDialog").close();
-        showToast(`${created.fullName} (${created.role}) account created.`, "success");
+        showToast(id ? `${saved.fullName} account updated.` : `${saved.fullName} (${saved.role}) account created.`, "success");
         await loadStaffManagement(false);
     } catch (error) {
         message.textContent = error.message;
     } finally {
         $("saveStaffButton").disabled = false;
+    }
+}
+
+async function handleStaffAction(event) {
+    const button = event.target.closest("[data-staff-action]");
+    if (!button) return;
+    const id = Number(button.dataset.staffId);
+    const staff = state.staff.find((row) => Number(row.id) === id);
+    if (!staff) return;
+    const action = button.dataset.staffAction;
+
+    if (action === "edit") {
+        openStaffDialog(staff);
+        return;
+    }
+
+    if (action === "delete") {
+        if (!window.confirm(`Permanently delete ${staff.fullName}? Staff with order, payment, kitchen or reservation history cannot be deleted.`)) return;
+        try {
+            await apiFetch(`${API.staff}/${id}`, {method: "DELETE"});
+            showToast("Staff account deleted permanently.", "success");
+            await loadStaffManagement(false);
+        } catch (error) {
+            showToast(error.message, "error");
+        }
+        return;
+    }
+
+    const active = action === "enable";
+    if (!active && !window.confirm(`Disable ${staff.fullName}? They will not be able to log in until enabled again.`)) return;
+    try {
+        await apiFetch(`${API.staff}/${id}/active`, {
+            method: "PUT",
+            body: JSON.stringify({active})
+        });
+        showToast(active ? "Staff account enabled." : "Staff account disabled.", "success");
+        await loadStaffManagement(false);
+    } catch (error) {
+        showToast(error.message, "error");
     }
 }
 

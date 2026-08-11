@@ -36,4 +36,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             LocalDateTime start,
             LocalDateTime end
     );
+
+    boolean existsByCashier_Id(Long cashierId);
 }
+

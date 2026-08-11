@@ -98,6 +98,9 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
             Long excludedOrderId
     );
 
+    boolean existsByWaiter_Id(Long waiterId);
+    boolean existsByPreparedBy_Id(Long preparedById);
+
     long countByPaymentStatus(PaymentStatus paymentStatus);
     long countByRestaurant_IdAndPaymentStatus(Long restaurantId, PaymentStatus paymentStatus);
 }
